@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Mechanics')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <h1 class="section-title mb-2">All Field Mechanics</h1>
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="book-layout">
+            <div class="card">
+                <h3 class="mb-2">Mechanics Across Hyderabad</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Mechanic</th><th>Hub</th><th>Specialization</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${mechanics}">
+                            <td>
+                                <strong th:text="${m.fullName}"></strong><br>
+                                <span class="small muted" th:text="${m.email + ' • ' + m.phone}"></span>
+                            </td>
+                            <td th:text="${m.branch != null ? m.branch.name : 'Unassigned'}"></td>
+                            <td class="small" th:text="${m.specialization}"></td>
+                            <td>
+                                <span class="badge" th:classappend="${m.active} ? 'badge-success' : 'badge-danger'"
+                                      th:text="${m.active} ? 'Active' : 'Disabled'"></span>
+                            </td>
+                            <td>
+                                <form th:action="@{/admin/mechanics/{id}/toggle-active(id=${m.id})}" method="post">
+                                    <button type="submit" class="btn btn-outline btn-sm"
+                                            th:text="${m.active} ? 'Disable' : 'Enable'"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="mb-2">+ Add Mechanic</h3>
+                <form th:action="@{/admin/mechanics}" th:object="${newMechanic}" method="post">
+                    <div class="form-group">
+                        <label class="form-label">Full Name *</label>
+                        <input type="text" th:field="*{fullName}" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Login Email *</label>
+                        <input type="email" th:field="*{email}" class="form-control" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Phone *</label>
+                            <input type="text" th:field="*{phone}" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password *</label>
+                            <input type="password" th:field="*{password}" class="form-control" minlength="6" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Specialization *</label>
+                        <input type="text" th:field="*{specialization}" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Assign Hub *</label>
+                        <select th:field="*{branchId}" class="form-control" required>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name + ' (' + b.area + ')'}"></option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Create Mechanic</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

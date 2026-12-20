@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hub Services & Rates')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Services &amp; Rates — <span th:text="${hub.name}"></span></h1>
+                <p class="section-sub">
+                    Control which services this hub provides and optionally set a custom repair rate.
+                    Leave custom rate blank to use the global base rate. <strong>Changes appear immediately on the User Portal!</strong>
+                </p>
+            </div>
+            <a th:href="${isAdminView} ? @{/admin/hubs} : @{/hub}" class="btn btn-outline btn-sm">← Back</a>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Service &amp; EV Type</th>
+                        <th>Global Base Rate</th>
+                        <th>Effective Rate Here</th>
+                        <th>Configure Availability &amp; Custom Rate (₹)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${offerings}">
+                        <td>
+                            <strong th:text="${item.service.name}"></strong><br>
+                            <span class="small muted" th:text="${item.service.vehicleType.name() + ' • ' + item.service.category.displayName}"></span>
+                        </td>
+                        <td th:text="'₹' + ${#numbers.formatDecimal(item.service.basePrice, 0, 2)}"></td>
+                        <td>
+                            <strong style="color:var(--primary-dark);"
+                                    th:text="'₹' + ${#numbers.formatDecimal(item.effectivePrice, 0, 2)}"></strong><br>
+                            <span class="badge"
+                                  th:classappend="${item.availableAtHub} ? (${item.hasCustomRate} ? 'badge-warning' : 'badge-success') : 'badge-danger'"
+                                  th:text="${!item.availableAtHub} ? 'Disabled at Hub' : (${item.hasCustomRate} ? 'Custom Hub Rate' : 'Global Rate')"></span>
+                        </td>
+                        <td>
+                            <form th:action="@{${formAction}}" method="post" class="flex" style="gap:8px;align-items:center;">
+                                <input type="hidden" name="serviceId" th:value="${item.service.id}">
+                                <label style="display:flex;gap:5px;align-items:center;font-size:0.84rem;white-space:nowrap;">
+                                    <input type="checkbox" name="available" value="true" th:checked="${item.availableAtHub}">
+                                    Offered
+                                </label>
+                                <input type="number" step="0.01" min="0" name="customPrice"
+                                       th:value="${item.customPrice}"
+                                       placeholder="Custom ₹"
+                                       class="form-control" style="width:120px;padding:6px 8px;font-size:0.85rem;">
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

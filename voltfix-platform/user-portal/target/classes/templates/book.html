@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Book EV Mechanic')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Book Your EV Repair Mechanic</h1>
+                <p class="section-sub">Choose services, location & slot — see your exact final price live before confirming.</p>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <form id="bookingForm" th:action="@{/book}" th:object="${bookingRequest}" method="post">
+            <input type="hidden" th:field="*{latitude}" id="latitude">
+            <input type="hidden" th:field="*{longitude}" id="longitude">
+
+            <div class="book-layout">
+                <div class="card">
+                    <h3>1. Vehicle & Repair Services</h3>
+                    <div class="form-row mt-2">
+                        <div class="form-group">
+                            <label class="form-label" for="vehicleType">EV Vehicle Type *</label>
+                            <select th:field="*{vehicleType}" id="vehicleType" class="form-control">
+                                <option th:each="vt : ${vehicleTypes}"
+                                        th:value="${vt}"
+                                        th:text="${vt.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="vehicleBrandModel">Brand & Model *</label>
+                            <input type="text" th:field="*{vehicleBrandModel}" id="vehicleBrandModel"
+                                   class="form-control" placeholder="e.g. Ather 450X, Ola S1 Pro, Nexon EV" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('vehicleBrandModel')}" th:errors="*{vehicleBrandModel}"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Select Required Services * (prices auto-update on the right)</label>
+                        <div class="service-option-list">
+                            <label class="service-option"
+                                   th:each="svc : ${services}"
+                                   th:attr="data-vehicle-type=${svc.vehicleType}">
+                                <input type="checkbox"
+                                       class="svc-checkbox"
+                                       name="serviceIds"
+                                       th:value="${svc.id}"
+                                       th:checked="${bookingRequest.serviceIds != null and bookingRequest.serviceIds.contains(svc.id)}">
+                                <span>
+                                    <span class="svc-name" th:text="${svc.name}">Service</span>
+                                    <span class="svc-meta"
+                                          th:text="${svc.estimatedMinutes + ' mins • ' + svc.warrantyDays + 'd warranty'}">Meta</span>
+                                </span>
+                                <span class="svc-price" th:text="'₹' + ${#numbers.formatDecimal(svc.basePrice, 0, 0)}">₹299</span>
+                            </label>
+                        </div>
+                        <div class="field-error" th:if="${#fields.hasErrors('serviceIds')}" th:errors="*{serviceIds}"></div>
+                    </div>
+
+                    <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+                    <h3>2. Service Mode & Nearest Hyderabad Branch</h3>
+                    <div class="form-row mt-2">
+                        <div class="form-group">
+                            <label class="form-label" for="serviceMode">Where should we repair?</label>
+                            <select th:field="*{serviceMode}" id="serviceMode" class="form-control">
+                                <option th:each="m : ${serviceModes}" th:value="${m}" th:text="${m.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="urgencyLevel">Priority / Speed</label>
+                            <select th:field="*{urgencyLevel}" id="urgencyLevel" class="form-control">
+                                <option th:each="u : ${urgencyLevels}"
+                                        th:value="${u}"
+                                        th:text="${u.displayName + (u.name() == 'EXPRESS' ? ' (+₹' + pricingRules.expressSurcharge + ')' : '')}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="areaName">Hyderabad Locality *</label>
+                            <div class="flex" style="flex-wrap:nowrap;">
+                                <select th:field="*{areaName}" id="areaName" class="form-control">
+                                    <option th:each="loc : ${localities}"
+                                            th:value="${loc.name}"
+                                            th:text="${loc.name + ' (' + loc.zone + ')'}"></option>
+                                </select>
+                                <button type="button" id="useGpsBtn" class="btn btn-outline btn-sm" style="white-space:nowrap;">📍 GPS</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="branchId">Preferred Branch (or Auto-Nearest)</label>
+                            <select th:field="*{branchId}" id="branchId" class="form-control">
+                                <option value="">Auto-assign nearest Hyderabad branch</option>
+                                <option th:each="b : ${branches}"
+                                        th:value="${b.id}"
+                                        th:text="${b.name + ' (' + b.area + ')'}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="addressLine">Doorstep Address / House / Flat *</label>
+                            <input type="text" th:field="*{addressLine}" id="addressLine" class="form-control"
+                                   placeholder="Flat/House No, Apartment, Street" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('addressLine')}" th:errors="*{addressLine}"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="landmark">Landmark (Optional)</label>
+                            <input type="text" th:field="*{landmark}" id="landmark" class="form-control"
+                                   placeholder="Near Metro Pillar / Mall">
+                        </div>
+                    </div>
+
+                    <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+                    <h3>3. Schedule & Contact Details</h3>
+                    <div class="form-row mt-2">
+                        <div class="form-group">
+                            <label class="form-label" for="preferredDate">Preferred Date *</label>
+                            <input type="date" th:field="*{preferredDate}" id="preferredDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="preferredSlot">Time Slot *</label>
+                            <select th:field="*{preferredSlot}" id="preferredSlot" class="form-control">
+                                <option th:each="slot : ${timeSlots}" th:value="${slot}" th:text="${slot}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="customerName">Full Name *</label>
+                            <input type="text" th:field="*{customerName}" id="customerName" class="form-control" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerPhone">10-Digit Mobile Number *</label>
+                            <input type="tel" th:field="*{customerPhone}" id="customerPhone" class="form-control"
+                                   placeholder="9848012345" pattern="[6-9][0-9]{9}" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('customerPhone')}" th:errors="*{customerPhone}"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="customerEmail">Email (Optional)</label>
+                            <input type="email" th:field="*{customerEmail}" id="customerEmail" class="form-control"
+                                   placeholder="you@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="registrationNumber">Vehicle Number (Optional)</label>
+                            <input type="text" th:field="*{registrationNumber}" id="registrationNumber" class="form-control"
+                                   placeholder="TS09 EV 1234">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="issueNotes">Describe the EV Issue (Optional)</label>
+                        <textarea th:field="*{issueNotes}" id="issueNotes" class="form-control"
+                                  placeholder="e.g., Error code on dashboard, scooter stops suddenly, charging port loose..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Sticky Live Estimate Box -->
+                <div class="summary-box">
+                    <h3>Live Price Breakdown</h3>
+                    <div id="estimateEmpty" style="color:#94a3b8;font-size:0.9rem;padding:18px 0;">
+                        ← Select one or more EV repair services to see transparent charges and your nearest Hyderabad branch.
+                    </div>
+
+                    <div id="estimateSummary" style="display:none;">
+                        <div class="branch-chip">
+                            <div style="font-size:0.75rem;text-transform:uppercase;color:#a7f3d0;font-weight:700;">
+                                Assigned Nearest Hub
+                            </div>
+                            <strong id="estBranchName" style="display:block;font-size:0.98rem;color:#fff;margin-top:2px;">-</strong>
+                            <span id="estBranchMeta" style="color:#cbd5e1;font-size:0.8rem;">-</span>
+                        </div>
+
+                        <div id="estRadiusWarn" class="alert alert-danger" style="display:none;font-size:0.82rem;">
+                            Location is beyond standard Hyderabad radius — our branch will confirm availability by phone.
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Est. Repair Time</span>
+                            <span id="estRepairTime">-</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Service Subtotal</span>
+                            <span id="estSubtotal">₹0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Doorstep Visit Charge</span>
+                            <span id="estDoorstep">₹0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Express Priority</span>
+                            <span id="estExpress">₹0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>GST (18%)</span>
+                            <span id="estGst">₹0.00</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Estimated Total</span>
+                            <span id="estTotal">₹0.00</span>
+                        </div>
+                        <p id="estDistanceNote" style="font-size:0.78rem;color:#94a3b8;margin:10px 0 16px;"></p>
+
+                        <button type="submit" class="btn btn-primary btn-lg btn-block">
+                            Confirm Booking (Pay After Service)
+                        </button>
+                        <p style="font-size:0.76rem;color:#94a3b8;text-align:center;margin-top:8px;">
+                            No advance payment required. Any extra spare parts are added only with your approval.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

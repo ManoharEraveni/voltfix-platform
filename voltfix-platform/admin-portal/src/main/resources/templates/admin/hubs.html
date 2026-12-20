@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Hubs & Logins')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Hyderabad Hubs &amp; Dedicated Hub Logins</h1>
+                <p class="section-sub">Every hub you add here automatically gets its own login AND appears immediately on the User Portal.</p>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="book-layout">
+            <div class="card">
+                <h3 class="mb-2">All Hubs &amp; Their Login Accounts</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Hub Details</th>
+                            <th>Dedicated Hub Login</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${branches}">
+                            <td>
+                                <strong th:text="${b.name}"></strong><br>
+                                <span class="small muted" th:text="${b.code + ' • ' + b.area}"></span><br>
+                                <span class="small muted" th:text="${b.phone}"></span>
+                            </td>
+                            <td>
+                                <div th:if="${managerMap.get(b.id) != null}">
+                                    <code class="small" th:text="${managerMap.get(b.id).email}"></code><br>
+                                    <span class="small muted" th:text="${managerMap.get(b.id).fullName}"></span>
+                                    <form th:action="@{/admin/hubs/logins/{uid}/reset-password(uid=${managerMap.get(b.id).id})}"
+                                          method="post" class="flex mt-1" style="gap:4px;">
+                                        <input type="text" name="newPassword" placeholder="New pass (6+)"
+                                               class="form-control" style="padding:4px 8px;font-size:0.78rem;width:110px;" minlength="6" required>
+                                        <button type="submit" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:0.74rem;">Reset</button>
+                                    </form>
+                                </div>
+                                <span th:if="${managerMap.get(b.id) == null}" class="small muted">No login yet</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${b.active} ? 'badge-success' : 'badge-danger'"
+                                      th:text="${b.active} ? 'Active' : 'Disabled'"></span>
+                            </td>
+                            <td>
+                                <div class="flex" style="flex-direction:column;align-items:stretch;gap:5px;">
+                                    <a th:href="@{/admin/hubs/{id}/services(id=${b.id})}" class="btn btn-primary btn-sm">Services &amp; Rates</a>
+                                    <a th:href="@{/admin/hubs/{id}/edit(id=${b.id})}" class="btn btn-outline btn-sm">Edit Hub</a>
+                                    <form th:action="@{/admin/hubs/{id}/toggle(id=${b.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline btn-sm btn-block"
+                                                th:text="${b.active} ? 'Disable' : 'Enable'"></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="mb-2">+ Add New Hub &amp; Create Its Login</h3>
+                <form th:action="@{/admin/hubs}" th:object="${newHub}" method="post">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Hub Code *</label>
+                            <input type="text" th:field="*{code}" class="form-control" placeholder="HYD-GCH" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Area *</label>
+                            <input type="text" th:field="*{area}" class="form-control" placeholder="Gachibowli" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Hub Name *</label>
+                        <input type="text" th:field="*{name}" class="form-control" placeholder="VoltFix Gachibowli Hub" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Full Address *</label>
+                        <input type="text" th:field="*{address}" class="form-control" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Pincode *</label>
+                            <input type="text" th:field="*{pincode}" class="form-control" placeholder="500032" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Open Hours *</label>
+                            <input type="text" th:field="*{openHours}" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Phone *</label>
+                            <input type="text" th:field="*{phone}" class="form-control" placeholder="+91 90001 11007" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">WhatsApp (91...) *</label>
+                            <input type="text" th:field="*{whatsappNumber}" class="form-control" placeholder="919000111007" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Latitude *</label>
+                            <input type="number" step="0.0001" th:field="*{latitude}" class="form-control" placeholder="17.4401" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Longitude *</label>
+                            <input type="number" step="0.0001" th:field="*{longitude}" class="form-control" placeholder="78.3489" required>
+                        </div>
+                    </div>
+
+                    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+                    <h4 class="mb-2" style="color:var(--primary-dark);">Dedicated Login For This Hub</h4>
+                    <div class="form-group">
+                        <label class="form-label">Hub Manager Name *</label>
+                        <input type="text" th:field="*{managerName}" class="form-control" placeholder="Gachibowli Hub Manager" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Hub Login Email *</label>
+                            <input type="email" th:field="*{managerEmail}" class="form-control" placeholder="gachibowli@voltfixhyd.in" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Hub Password *</label>
+                            <input type="text" th:field="*{managerPassword}" class="form-control" minlength="6" placeholder="Min 6 chars" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Create Hub &amp; Hub Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

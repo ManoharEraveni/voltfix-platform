@@ -1,0 +1,5 @@
+com\voltfix\user\controller\UserApiExceptionHandler.class
+com\voltfix\user\controller\UserRestController.class
+com\voltfix\user\controller\UserModelAdvice.class
+com\voltfix\user\UserPortalApplication.class
+com\voltfix\user\controller\UserWebController.class

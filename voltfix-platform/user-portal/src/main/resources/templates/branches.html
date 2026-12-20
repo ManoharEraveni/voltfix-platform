@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nearest Hyderabad EV Branches')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Find Nearest EV Repair Branch in Hyderabad</h1>
+                <p class="section-sub">
+                    Pick your locality or use browser GPS to sort all branches by road distance & ETA.
+                </p>
+            </div>
+        </div>
+
+        <form method="get" th:action="@{/branches}" class="card mb-3">
+            <div class="form-row" style="grid-template-columns: 1.5fr auto auto; align-items: end;">
+                <div>
+                    <label class="form-label" for="area">Select Hyderabad Locality</label>
+                    <select id="area" name="area" class="form-control">
+                        <option th:each="loc : ${localities}"
+                                th:value="${loc.name}"
+                                th:text="${loc.name + ' (' + loc.zone + ' Zone)'}"
+                                th:selected="${selectedArea == loc.name}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-dark">Find Nearest</button>
+                <button type="button" id="branchGpsBtn" class="btn btn-outline">📍 Use My GPS</button>
+            </div>
+            <p class="small muted mt-2" th:if="${hasCustomLocation}">
+                Showing branches sorted closest to: <strong th:text="${selectedArea}">Madhapur</strong>
+            </p>
+        </form>
+
+        <div class="grid-2">
+            <div class="card" th:each="item, iter : ${rankedBranches}"
+                 th:classappend="${iter.index == 0} ? 'card-elevated' : ''">
+                <div class="flex justify-between">
+                    <div class="flex">
+                        <span class="badge badge-success" th:if="${iter.index == 0}">⭐ Nearest Branch</span>
+                        <span class="badge badge-neutral" th:text="${item.branch.area}">Area</span>
+                    </div>
+                    <strong style="color:var(--primary-dark);font-size:1.1rem;"
+                            th:text="${item.distanceKm} + ' km away'">2.4 km away</strong>
+                </div>
+
+                <h3 style="margin-top:10px;" th:text="${item.branch.name}">Branch Name</h3>
+                <p class="small muted mt-1" th:text="${item.branch.address}">Address</p>
+                <p class="small muted">Pincode: <span th:text="${item.branch.pincode}"></span> • Code: <span th:text="${item.branch.code}"></span></p>
+
+                <div class="flex mt-2" style="gap:16px;">
+                    <span class="small">🕒 <strong th:text="${item.branch.openHours}"></strong></span>
+                    <span class="small">🛵 ETA: <strong th:text="'~' + ${item.estimatedArrivalMinutes} + ' mins'"></strong></span>
+                    <span class="small">🔧 Mechanics: <strong th:text="${item.activeMechanicsCount}"></strong></span>
+                </div>
+
+                <div class="flex mt-3">
+                    <a th:href="@{/branches/{id}(id=${item.branch.id})}"
+                       class="btn btn-dark btn-sm">View Services &amp; Rates</a>
+                    <a th:href="@{/book(branchId=${item.branch.id}, area=${selectedArea})}"
+                       class="btn btn-primary btn-sm">Book This Hub</a>
+                    <a th:href="'tel:' + ${item.branch.phone}" class="btn btn-outline btn-sm">
+                        📞 <span th:text="${item.branch.phone}">Call</span>
+                    </a>
+                    <a th:href="'https://wa.me/' + ${item.branch.whatsappNumber} + '?text=Hi%20' + ${item.branch.name} + '%2C%20I%20need%20EV%20repair%20near%20' + ${selectedArea}"
+                       target="_blank" class="btn btn-whatsapp btn-sm">WhatsApp</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

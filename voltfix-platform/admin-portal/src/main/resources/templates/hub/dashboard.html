@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hub Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="badge badge-info mb-1">Dedicated Hub Login</span>
+                <h1 class="section-title" th:text="${hub.name}">VoltFix Hub</h1>
+                <p class="section-sub" th:text="${hub.address + ' • ' + hub.phone}"></p>
+            </div>
+            <div class="flex">
+                <a th:href="@{/hub/services}" class="btn btn-primary btn-sm">Edit My Services &amp; Rates</a>
+                <a th:href="@{/hub/mechanics}" class="btn btn-dark btn-sm">My Mechanics</a>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="grid-4 mb-3">
+            <div class="kpi-card accent">
+                <div class="kpi-label">Hub Bookings</div>
+                <div class="kpi-value" th:text="${stats.totalBookings}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Active / Pending</div>
+                <div class="kpi-value" th:text="${stats.activeBookings}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hub Mechanics</div>
+                <div class="kpi-value" th:text="${stats.activeMechanics}">0</div>
+            </div>
+            <div class="kpi-card accent">
+                <div class="kpi-label">Hub Revenue (₹)</div>
+                <div class="kpi-value" th:text="'₹' + ${#numbers.formatDecimal(stats.projectedRevenue, 0, 0)}">₹0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 class="mb-2">Bookings Assigned to <span th:text="${hub.area}"></span> Hub</h3>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(bookings)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Booking</th>
+                        <th>Customer &amp; EV</th>
+                        <th>Location / Slot</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Assign Mechanic / Update</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${bookings}">
+                        <td>
+                            <strong th:text="${b.bookingCode}"></strong><br>
+                            <a th:href="@{/booking/{code}/invoice(code=${b.bookingCode})}" target="_blank" class="small">Invoice ↗</a>
+                        </td>
+                        <td>
+                            <strong th:text="${b.customerName}"></strong><br>
+                            <span class="small" th:text="${b.customerPhone}"></span><br>
+                            <span class="small muted" th:text="${b.vehicleBrandModel}"></span>
+                        </td>
+                        <td class="small">
+                            <span th:text="${b.areaName + ' (' + b.distanceKm + ' km)'}"></span><br>
+                            <span class="muted" th:text="${b.preferredDate + ' • ' + b.preferredSlot}"></span>
+                        </td>
+                        <td>
+                            <strong th:text="'₹' + ${#numbers.formatDecimal(b.totalAmount, 0, 2)}"></strong><br>
+                            <span class="badge"
+                                  th:classappend="${b.paymentStatus.name() == 'PAID'} ? 'badge-success' : 'badge-warning'"
+                                  th:text="${b.paymentStatus.displayName}"></span>
+                        </td>
+                        <td>
+                            <span class="badge" th:classappend="'badge-' + ${b.status.badgeType}"
+                                  th:text="${b.status.displayName}"></span>
+                        </td>
+                        <td style="min-width:210px;">
+                            <form th:action="@{/hub/bookings/{id}/assign(id=${b.id})}" method="post">
+                                <select name="mechanicId" class="form-control" style="padding:6px;font-size:0.82rem;margin-bottom:5px;">
+                                    <option value="">-- Hub Mechanic --</option>
+                                    <option th:each="m : ${mechanics}" th:value="${m.id}" th:text="${m.fullName}"
+                                            th:selected="${b.assignedMechanic != null and b.assignedMechanic.id == m.id}"></option>
+                                </select>
+                                <select name="status" class="form-control" style="padding:6px;font-size:0.82rem;margin-bottom:5px;">
+                                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}"
+                                            th:selected="${b.status == s}"></option>
+                                </select>
+                                <select name="paymentStatus" class="form-control" style="padding:6px;font-size:0.82rem;margin-bottom:5px;">
+                                    <option th:each="p : ${paymentStatuses}" th:value="${p}" th:text="${p.displayName}"
+                                            th:selected="${b.paymentStatus == p}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm btn-block">Update</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(bookings)}">No bookings for this hub yet.</p>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

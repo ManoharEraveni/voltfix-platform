@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | VoltFix Hyderabad'">VoltFix Hyderabad</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge">⚡</span>
+            <span>
+                VoltFix
+                <span class="sub">Hyderabad EV Repair</span>
+            </span>
+        </a>
+        <div class="nav-links">
+            <a th:href="@{/services}">Rate Card</a>
+            <a th:href="@{/branches}">Hyderabad Hubs</a>
+            <a th:href="@{/track}">Track Booking</a>
+            <a th:href="@{/book}" class="nav-cta">Book Mechanic</a>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+</div>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <h4>⚡ VoltFix Hyderabad</h4>
+                <p style="font-size:0.88rem;line-height:1.6;">
+                    Transparent, multi-branch EV repair &amp; doorstep mechanic network serving all major
+                    zones across Hyderabad &amp; Secunderabad. Scooters, bikes, autos &amp; EV cars.
+                </p>
+                <p style="font-size:0.86rem;margin-top:10px;">
+                    Helpline: <strong style="color:#34d399;" th:text="${brand.supportPhone}">+91 90001 23456</strong>
+                </p>
+            </div>
+            <div>
+                <h4>Customer Links</h4>
+                <p><a th:href="@{/services}">EV Service Charges</a></p>
+                <p><a th:href="@{/branches}">Find Nearest Hub</a></p>
+                <p><a th:href="@{/book}">Book Doorstep Repair</a></p>
+                <p><a th:href="@{/track}">Track Booking Status</a></p>
+            </div>
+            <div>
+                <h4>Operating Hours</h4>
+                <p style="font-size:0.88rem;">Mon – Sun: 8:00 AM to 9:00 PM</p>
+                <p style="font-size:0.88rem;margin-top:6px;">Emergency Roadside EV Assist</p>
+                <p style="font-size:0.88rem;margin-top:10px;">
+                    <a th:href="'https://wa.me/' + ${brand.whatsapp}" target="_blank">WhatsApp Support →</a>
+                </p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            © 2026 VoltFix Hyderabad — Public Customer Portal (Port 8080)
+        </div>
+    </div>
+    <script th:src="@{/js/app.js}"></script>
+</footer>
+
+</body>
+</html>

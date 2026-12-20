@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | VoltFix Admin &amp; Hub Portal'">VoltFix Admin Portal</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .navbar.admin-nav { background: #111827; border-bottom: 3px solid #f59e0b; }
+        .admin-badge { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    </style>
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar admin-nav">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge admin-badge">⚙</span>
+            <span>
+                VoltFix Ops
+                <span class="sub">Admin &amp; Hub Portal • :8081</span>
+            </span>
+        </a>
+        <div class="nav-links">
+            <a th:href="${userPortalUrl}" target="_blank" style="color:#fcd34d;">Open User Portal ↗</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Overview</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/hubs}">Hubs &amp; Logins</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/services}">Services &amp; Rates</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/mechanics}">Mechanics</a>
+            <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub}">My Hub Bookings</a>
+            <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub/services}">My Hub Services &amp; Rates</a>
+            <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub/mechanics}">My Hub Mechanics</a>
+            <a sec:authorize="hasRole('MECHANIC')" th:href="@{/mechanic}">My Jobs</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/h2-console}" target="_blank">DB Console</a>
+            <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" style="display:inline;">
+                <button type="submit" class="nav-btn" style="background:rgba(239,68,68,0.2);color:#fecaca;">
+                    Logout (<span sec:authentication="name" style="font-size:0.78rem;"></span>)
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+</div>
+
+<footer th:fragment="footer" class="site-footer" style="margin-top:48px;">
+    <div class="container">
+        <div class="footer-bottom" style="border-top:none;">
+            VoltFix Hyderabad — Separate <strong>Admin &amp; Hub Portal (Port 8081)</strong> •
+            Synced in real time with User Portal (<a th:href="${userPortalUrl}" target="_blank" style="color:#fcd34d;" th:text="${userPortalUrl}"></a>)
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

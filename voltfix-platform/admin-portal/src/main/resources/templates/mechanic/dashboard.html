@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mechanic Job Portal')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Mechanic Field Portal</h1>
+                <p class="section-sub">
+                    Welcome, <strong th:text="${currentUser.fullName}"></strong>
+                    <span th:if="${currentUser.branch != null}"
+                          th:text="' • ' + ${currentUser.branch.name}"></span>
+                </p>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="grid-2" th:if="${!#lists.isEmpty(bookings)}">
+            <div class="card card-elevated" th:each="b : ${bookings}">
+                <div class="flex justify-between">
+                    <div>
+                        <strong th:text="${b.bookingCode}">VF-HYD-2026-1001</strong>
+                        <span class="badge ml-1"
+                              th:classappend="'badge-' + ${b.status.badgeType}"
+                              th:text="${b.status.displayName}"></span>
+                    </div>
+                    <strong style="color:var(--primary-dark);"
+                            th:text="'₹' + ${#numbers.formatDecimal(b.totalAmount, 0, 2)}"></strong>
+                </div>
+
+                <p class="small mt-2">
+                    <strong>Customer:</strong> <span th:text="${b.customerName}"></span> •
+                    <a th:href="'tel:' + ${b.customerPhone}" th:text="${b.customerPhone}"></a>
+                </p>
+                <p class="small">
+                    <strong>Vehicle:</strong> <span th:text="${b.vehicleBrandModel}"></span>
+                    (<span th:text="${b.serviceMode.displayName}"></span>)
+                </p>
+                <p class="small">
+                    <strong>Location:</strong> <span th:text="${b.addressLine + ', ' + b.areaName}"></span>
+                    (<span th:text="${b.distanceKm + ' km'}"></span>)
+                </p>
+                <p class="small">
+                    <strong>Slot:</strong> <span th:text="${b.preferredDate + ' • ' + b.preferredSlot}"></span>
+                </p>
+                <p class="small muted mt-1" th:if="${b.issueNotes != null and !b.issueNotes.isBlank()}">
+                    Issue: <span th:text="${b.issueNotes}"></span>
+                </p>
+
+                <div class="mt-2">
+                    <span class="badge badge-neutral" th:each="item : ${b.items}"
+                          th:text="${item.serviceName}" style="margin-right:4px;margin-bottom:4px;"></span>
+                </div>
+
+                <form th:action="@{/mechanic/jobs/{id}/update(id=${b.id})}" method="post"
+                      class="card mt-2" style="background:#f8fafc;padding:14px;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Update Status</label>
+                            <select name="status" class="form-control">
+                                <option th:each="s : ${statuses}"
+                                        th:value="${s}"
+                                        th:text="${s.displayName}"
+                                        th:selected="${b.status == s}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Payment Status</label>
+                            <select name="paymentStatus" class="form-control">
+                                <option th:each="p : ${paymentStatuses}"
+                                        th:value="${p}"
+                                        th:text="${p.displayName}"
+                                        th:selected="${b.paymentStatus == p}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Extra Approved Spare Parts (₹)</label>
+                        <input type="number" step="0.01" min="0" name="extraPartsCharge"
+                               class="form-control" th:value="${b.extraPartsCharge}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Diagnosis / Repair Notes</label>
+                        <textarea name="mechanicNotes" class="form-control"
+                                  style="min-height:58px;" th:text="${b.mechanicNotes}"></textarea>
+                    </div>
+                    <div class="flex justify-between">
+                        <button type="submit" class="btn btn-primary btn-sm">Save Job Update</button>
+                        <a th:href="@{/booking/{code}/invoice(code=${b.bookingCode})}"
+                           target="_blank" class="btn btn-outline btn-sm">Invoice</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" th:if="${#lists.isEmpty(bookings)}">
+            <p class="muted">No jobs assigned to your branch yet.</p>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
