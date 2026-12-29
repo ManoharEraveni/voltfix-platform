@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "bookings")
@@ -28,6 +30,7 @@ public class Booking {
     private String customerEmail;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "vehicle_type", nullable = false, length = 30)
     private VehicleType vehicleType;
 
@@ -56,6 +59,15 @@ public class Booking {
 
     private Double latitude;
     private Double longitude;
+
+    @Column(name = "customer_tracking_latitude")
+    private Double customerTrackingLatitude;
+
+    @Column(name = "customer_tracking_longitude")
+    private Double customerTrackingLongitude;
+
+    @Column(name = "customer_tracking_updated_at")
+    private LocalDateTime customerTrackingUpdatedAt;
 
     @Column(name = "distance_km", nullable = false, precision = 6, scale = 2)
     private BigDecimal distanceKm = BigDecimal.ZERO;
@@ -176,6 +188,15 @@ public class Booking {
 
     public Double getLongitude() { return longitude; }
     public void setLongitude(Double longitude) { this.longitude = longitude; }
+
+    public Double getCustomerTrackingLatitude() { return customerTrackingLatitude; }
+    public void setCustomerTrackingLatitude(Double value) { this.customerTrackingLatitude = value; }
+
+    public Double getCustomerTrackingLongitude() { return customerTrackingLongitude; }
+    public void setCustomerTrackingLongitude(Double value) { this.customerTrackingLongitude = value; }
+
+    public LocalDateTime getCustomerTrackingUpdatedAt() { return customerTrackingUpdatedAt; }
+    public void setCustomerTrackingUpdatedAt(LocalDateTime value) { this.customerTrackingUpdatedAt = value; }
 
     public BigDecimal getDistanceKm() { return distanceKm; }
     public void setDistanceKm(BigDecimal distanceKm) { this.distanceKm = distanceKm; }

@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Doorstep EV Repair in Hyderabad')}"></head>
+<head th:replace="~{fragments/layout :: head('Vehicle Repair in Hyderabad')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
 <section class="hero">
     <div class="container hero-grid">
         <div>
-            <div class="hero-pill">⚡ Exclusive Hyderabad Multi-Branch EV Service Network</div>
-            <h1>EV Breakdown? <span>Certified Mechanic</span> at Your Doorstep in Hyderabad.</h1>
+            <div class="hero-pill">Hyderabad multi-branch vehicle service network</div>
+            <h1>Vehicle trouble? <span>Find a compatible hub</span> or mechanic near you.</h1>
             <p class="lead">
                 Search transparent repair charges, compare distances from our nearest Hyderabad branches,
-                and book a doorstep EV mechanic or drop by your closest hub — zero hidden fees.
+                Choose electric, petrol, diesel, or CNG, then find a nearby hub that services your vehicle.
             </p>
             <div class="hero-actions">
                 <a th:href="@{/book}" class="btn btn-primary btn-lg">Book a Mechanic</a>
@@ -34,7 +34,7 @@
         </div>
 
         <div class="estimator-card">
-            <h3>Instant EV Repair Estimate</h3>
+            <h3>Instant Repair Estimate</h3>
             <p class="hint">Check exact charges + nearest branch distance before you book.</p>
 
             <div class="form-group">
@@ -141,7 +141,7 @@
         <div class="section-header">
             <div>
                 <h2 class="section-title">Our Hyderabad Branches</h2>
-                <p class="section-sub">Call, WhatsApp, or book directly with your nearest EV workshop.</p>
+                <p class="section-sub">Call, WhatsApp, or book directly with a nearby compatible workshop.</p>
             </div>
             <a th:href="@{/branches}" class="btn btn-dark btn-sm">Sort by My Distance →</a>
         </div>

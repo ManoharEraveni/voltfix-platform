@@ -27,12 +27,10 @@
             <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Overview</a>
             <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/hubs}">Hubs &amp; Logins</a>
             <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/services}">Services &amp; Rates</a>
-            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/mechanics}">Mechanics</a>
             <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub}">My Hub Bookings</a>
             <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub/services}">My Hub Services &amp; Rates</a>
             <a sec:authorize="hasRole('HUB_MANAGER')" th:href="@{/hub/mechanics}">My Hub Mechanics</a>
             <a sec:authorize="hasRole('MECHANIC')" th:href="@{/mechanic}">My Jobs</a>
-            <a sec:authorize="hasRole('ADMIN')" th:href="@{/h2-console}" target="_blank">DB Console</a>
             <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" style="display:inline;">
                 <button type="submit" class="nav-btn" style="background:rgba(239,68,68,0.2);color:#fecaca;">
                     Logout (<span sec:authentication="name" style="font-size:0.78rem;"></span>)

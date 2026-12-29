@@ -4,11 +4,14 @@ import com.voltfix.entity.*;
 import com.voltfix.repository.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.EnumSet;
+import java.util.Set;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -19,6 +22,15 @@ public class DataSeeder implements CommandLineRunner {
     private final UserAccountRepository userAccountRepository;
     private final BookingRepository bookingRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${voltfix.seed.admin-password:admin123}")
+    private String adminPassword;
+
+    @Value("${voltfix.seed.hub-password:hub123}")
+    private String hubPassword;
+
+    @Value("${voltfix.seed.mechanic-password:mech123}")
+    private String mechanicPassword;
 
     public DataSeeder(BranchRepository branchRepository,
                       RepairServiceRepository serviceRepository,
@@ -37,9 +49,11 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         seedBranches();
+        seedHubVehicleTypes();
         seedServices();
         seedUsersAndHubLogins();
         seedSampleHubOfferings();
+        initializeExistingHubServiceCatalogs();
         seedSampleBookings();
     }
 
@@ -69,8 +83,35 @@ public class DataSeeder implements CommandLineRunner {
         branchRepository.saveAll(branches);
     }
 
+    private void seedHubVehicleTypes() {
+        List<Branch> branches = branchRepository.findAll();
+        if (branches.stream().anyMatch(branch -> !branch.getSupportedVehicleTypes().isEmpty())) return;
+        for (Branch branch : branches) {
+            Set<VehicleType> types = EnumSet.of(VehicleType.EV_SCOOTER, VehicleType.EV_BIKE,
+                    VehicleType.EV_AUTO, VehicleType.EV_CAR);
+            switch (branch.getCode()) {
+                case "HYD-MAD" -> types.addAll(EnumSet.of(VehicleType.PETROL_SCOOTER,
+                        VehicleType.PETROL_MOTORCYCLE, VehicleType.PETROL_CAR));
+                case "HYD-KPH" -> types.addAll(EnumSet.of(VehicleType.PETROL_SCOOTER,
+                        VehicleType.PETROL_MOTORCYCLE, VehicleType.PETROL_AUTO, VehicleType.PETROL_CAR,
+                        VehicleType.DIESEL_MOTORCYCLE, VehicleType.DIESEL_CAR, VehicleType.CNG_AUTO, VehicleType.CNG_CAR));
+                case "HYD-BNJ" -> types.addAll(EnumSet.of(VehicleType.PETROL_CAR,
+                        VehicleType.DIESEL_CAR, VehicleType.CNG_CAR));
+                case "HYD-SEC", "HYD-DSK" -> types.addAll(EnumSet.of(VehicleType.PETROL_SCOOTER,
+                        VehicleType.PETROL_MOTORCYCLE, VehicleType.PETROL_AUTO, VehicleType.PETROL_CAR,
+                        VehicleType.DIESEL_MOTORCYCLE, VehicleType.DIESEL_AUTO, VehicleType.DIESEL_CAR,
+                        VehicleType.CNG_AUTO, VehicleType.CNG_CAR));
+                case "HYD-UPL" -> types.addAll(EnumSet.of(VehicleType.PETROL_MOTORCYCLE,
+                        VehicleType.PETROL_AUTO, VehicleType.DIESEL_CAR, VehicleType.CNG_AUTO));
+                default -> { }
+            }
+            branch.setSupportedVehicleTypes(types);
+            branchRepository.save(branch);
+        }
+    }
+
     private void seedServices() {
-        if (serviceRepository.count() > 0) return;
+        if (serviceRepository.count() == 0) {
 
         List<RepairService> services = List.of(
                 new RepairService("SCT-DIAG", "Full EV Diagnostics & Fault Scan",
@@ -120,6 +161,17 @@ public class DataSeeder implements CommandLineRunner {
                         ServiceCategory.EMERGENCY, VehicleType.EV_CAR, new BigDecimal("749"), 40, 15, true)
         );
         serviceRepository.saveAll(services);
+        }
+        for (VehicleType type : VehicleType.values()) {
+            if (type.getPowerType() == VehiclePowerType.EV) continue;
+            String code = "GEN-" + type.name() + "-CHECK";
+            if (!serviceRepository.existsByCode(code)) {
+                serviceRepository.save(new RepairService(code,
+                        "General inspection & diagnostics — " + type.getDisplayName(),
+                        "Initial inspection, safety checks, and fault diagnosis for " + type.getDisplayName() + ".",
+                        ServiceCategory.GENERAL_SERVICE, type, new BigDecimal("499.00"), 45, 7, true));
+            }
+        }
     }
 
     private void seedUsersAndHubLogins() {
@@ -127,7 +179,7 @@ public class DataSeeder implements CommandLineRunner {
         if (!userAccountRepository.existsByEmailIgnoreCase("admin@voltfixhyd.in")) {
             userAccountRepository.save(new UserAccount(
                     "Manohar Owner", "admin@voltfixhyd.in", "9000100000",
-                    passwordEncoder.encode("admin123"), Role.ADMIN, "Platform Owner", null
+                    passwordEncoder.encode(adminPassword), Role.ADMIN, "Platform Owner", null
             ));
         }
 
@@ -151,7 +203,7 @@ public class DataSeeder implements CommandLineRunner {
         branchRepository.findByCode(branchCode).ifPresent(branch ->
                 userAccountRepository.save(new UserAccount(
                         name, email, phone,
-                        passwordEncoder.encode("hub123"), Role.HUB_MANAGER,
+                        passwordEncoder.encode(hubPassword), Role.HUB_MANAGER,
                         "Hub Manager - " + branch.getArea(), branch
                 ))
         );
@@ -162,7 +214,7 @@ public class DataSeeder implements CommandLineRunner {
         branchRepository.findByCode(branchCode).ifPresent(branch ->
                 userAccountRepository.save(new UserAccount(
                         name, email, phone,
-                        passwordEncoder.encode("mech123"), Role.MECHANIC, spec, branch
+                        passwordEncoder.encode(mechanicPassword), Role.MECHANIC, spec, branch
                 ))
         );
     }
@@ -175,6 +227,21 @@ public class DataSeeder implements CommandLineRunner {
         RepairService sctDiag = serviceRepository.findByCode("SCT-DIAG").orElse(null);
         if (madhapur != null && sctDiag != null) {
             offeringRepository.save(new HubServiceOffering(madhapur, sctDiag, new BigDecimal("249.00"), true));
+        }
+    }
+
+    /** Preserve the old default (all active services offered) for hubs that predate hub-level selection. */
+    private void initializeExistingHubServiceCatalogs() {
+        List<RepairService> services = serviceRepository.findByActiveTrueOrderByVehicleTypeAscCategoryAscBasePriceAsc();
+        for (Branch branch : branchRepository.findAll()) {
+            if (branch.isServiceCatalogInitialized()) continue;
+            for (RepairService service : services) {
+                if (offeringRepository.findByBranchIdAndServiceId(branch.getId(), service.getId()).isEmpty()) {
+                    offeringRepository.save(new HubServiceOffering(branch, service, null, true));
+                }
+            }
+            branch.setServiceCatalogInitialized(true);
+            branchRepository.save(branch);
         }
     }
 

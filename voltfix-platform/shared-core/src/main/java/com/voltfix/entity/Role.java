@@ -3,7 +3,8 @@ package com.voltfix.entity;
 public enum Role {
     ADMIN("Super Admin"),
     HUB_MANAGER("Hub Manager"),
-    MECHANIC("Field Mechanic");
+    MECHANIC("Field Mechanic"),
+    PETROL_BUNK_MEMBER("Petrol Bunk Member");
 
     private final String displayName;
 

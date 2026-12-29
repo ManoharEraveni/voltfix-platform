@@ -4,7 +4,7 @@ public enum ServiceCategory {
     BATTERY("Battery & BMS"),
     MOTOR_CONTROLLER("Motor & Controller"),
     CHARGING("Charger & Port"),
-    GENERAL_SERVICE("General EV Service"),
+    GENERAL_SERVICE("General Vehicle Service"),
     BRAKES_TYRES("Brakes & Tyres"),
     EMERGENCY("Emergency & Roadside");
 

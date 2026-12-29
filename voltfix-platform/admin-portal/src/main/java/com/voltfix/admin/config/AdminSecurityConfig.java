@@ -25,11 +25,13 @@ public class AdminSecurityConfig {
                     .map(a -> a.getAuthority())
                     .toList();
             if (authorities.contains("ROLE_ADMIN")) {
-                response.sendRedirect("/admin");
+                response.sendRedirect("/#/dashboard");
             } else if (authorities.contains("ROLE_HUB_MANAGER")) {
-                response.sendRedirect("/hub");
+                response.sendRedirect("/#/hub");
+            } else if (authorities.contains("ROLE_PETROL_BUNK_MEMBER")) {
+                response.sendRedirect("/#/petrol-jobs");
             } else {
-                response.sendRedirect("/mechanic");
+                response.sendRedirect("/#/mechanic");
             }
         };
     }
@@ -38,7 +40,12 @@ public class AdminSecurityConfig {
     public SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/css/**", "/js/**", "/h2-console/**").permitAll()
+                        .requestMatchers("/login", "/index.html", "/assets/**", "/css/**", "/js/**", "/api/v1/csrf", "/api/v1/session").permitAll()
+                        .requestMatchers("/api/v1/admin/mechanics", "/api/v1/admin/mechanics/**").denyAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/hub/**").hasAnyRole("HUB_MANAGER", "ADMIN")
+                        .requestMatchers("/api/v1/mechanic/**").hasAnyRole("MECHANIC", "ADMIN")
+                        .requestMatchers("/api/v1/petrol/**").hasAnyRole("PETROL_BUNK_MEMBER", "ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/hub/**").hasAnyRole("HUB_MANAGER", "ADMIN")
                         .requestMatchers("/mechanic/**").hasAnyRole("MECHANIC", "HUB_MANAGER", "ADMIN")
@@ -58,9 +65,7 @@ public class AdminSecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout=true")
                         .permitAll()
-                )
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
-                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
+                );
 
         return http.build();
     }

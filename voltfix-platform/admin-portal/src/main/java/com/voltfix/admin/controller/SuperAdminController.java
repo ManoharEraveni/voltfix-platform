@@ -1,7 +1,6 @@
 package com.voltfix.admin.controller;
 
 import com.voltfix.dto.HubCreateRequest;
-import com.voltfix.dto.MechanicCreateRequest;
 import com.voltfix.entity.*;
 import com.voltfix.exception.BusinessException;
 import com.voltfix.exception.ResourceNotFoundException;
@@ -38,7 +37,6 @@ public class SuperAdminController {
         model.addAttribute("stats", bookingService.getDashboardStats());
         model.addAttribute("bookings", bookingService.getAllBookings(status, branchId));
         model.addAttribute("branches", catalogService.getAllBranches());
-        model.addAttribute("mechanics", catalogService.getAllMechanics());
         model.addAttribute("statuses", BookingStatus.values());
         model.addAttribute("paymentStatuses", PaymentStatus.values());
         model.addAttribute("selectedStatus", status);
@@ -53,6 +51,7 @@ public class SuperAdminController {
                                 @RequestParam(required = false) PaymentStatus paymentStatus,
                                 RedirectAttributes ra) {
         try {
+            if (mechanicId != null) throw new BusinessException("Mechanic assignments are managed by hub managers.");
             bookingService.assignMechanic(id, mechanicId, status, paymentStatus, null);
             ra.addFlashAttribute("successMessage", "Booking updated — visible live on User Portal.");
         } catch (BusinessException | ResourceNotFoundException ex) {
@@ -72,6 +71,7 @@ public class SuperAdminController {
         model.addAttribute("branches", branches);
         model.addAttribute("managerMap", managerMap);
         model.addAttribute("newHub", new HubCreateRequest());
+        model.addAttribute("vehicleTypes", VehicleType.values());
         return "admin/hubs";
     }
 
@@ -88,6 +88,7 @@ public class SuperAdminController {
             }
             model.addAttribute("branches", branches);
             model.addAttribute("managerMap", managerMap);
+            model.addAttribute("vehicleTypes", VehicleType.values());
             return "admin/hubs";
         }
         try {
@@ -103,6 +104,7 @@ public class SuperAdminController {
     @GetMapping("/hubs/{id}/edit")
     public String editHubForm(@PathVariable Long id, Model model) {
         model.addAttribute("hub", catalogService.getBranchById(id));
+        model.addAttribute("vehicleTypes", VehicleType.values());
         model.addAttribute("hubManager", catalogService.getHubManagerForBranch(id).orElse(null));
         return "admin/hub-edit";
     }
@@ -210,38 +212,4 @@ public class SuperAdminController {
         return "redirect:/admin/services";
     }
 
-    // --- Mechanics ---
-    @GetMapping("/mechanics")
-    public String mechanics(Model model) {
-        model.addAttribute("mechanics", catalogService.getAllMechanics());
-        model.addAttribute("branches", catalogService.getAllBranches());
-        model.addAttribute("newMechanic", new MechanicCreateRequest());
-        return "admin/mechanics";
-    }
-
-    @PostMapping("/mechanics")
-    public String createMechanic(@Valid @ModelAttribute("newMechanic") MechanicCreateRequest req,
-                                 BindingResult result,
-                                 Model model,
-                                 RedirectAttributes ra) {
-        if (result.hasErrors()) {
-            model.addAttribute("mechanics", catalogService.getAllMechanics());
-            model.addAttribute("branches", catalogService.getAllBranches());
-            return "admin/mechanics";
-        }
-        try {
-            catalogService.createMechanic(req);
-            ra.addFlashAttribute("successMessage", "Field mechanic account created.");
-        } catch (BusinessException ex) {
-            ra.addFlashAttribute("errorMessage", ex.getMessage());
-        }
-        return "redirect:/admin/mechanics";
-    }
-
-    @PostMapping("/mechanics/{id}/toggle-active")
-    public String toggleMechanic(@PathVariable Long id, RedirectAttributes ra) {
-        catalogService.toggleMechanicActive(id);
-        ra.addFlashAttribute("successMessage", "Mechanic status updated.");
-        return "redirect:/admin/mechanics";
-    }
 }

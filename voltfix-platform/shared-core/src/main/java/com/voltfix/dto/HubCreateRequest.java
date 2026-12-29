@@ -2,8 +2,12 @@ package com.voltfix.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import com.voltfix.entity.VehicleType;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class HubCreateRequest {
 
@@ -49,6 +53,9 @@ public class HubCreateRequest {
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String managerPassword;
 
+    @NotEmpty(message = "Select at least one vehicle type this hub can service")
+    private Set<VehicleType> supportedVehicleTypes = new LinkedHashSet<>();
+
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
 
@@ -87,4 +94,8 @@ public class HubCreateRequest {
 
     public String getManagerPassword() { return managerPassword; }
     public void setManagerPassword(String managerPassword) { this.managerPassword = managerPassword; }
+    public Set<VehicleType> getSupportedVehicleTypes() { return supportedVehicleTypes; }
+    public void setSupportedVehicleTypes(Set<VehicleType> supportedVehicleTypes) {
+        this.supportedVehicleTypes = supportedVehicleTypes == null ? new LinkedHashSet<>() : new LinkedHashSet<>(supportedVehicleTypes);
+    }
 }

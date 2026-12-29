@@ -1,0 +1,33 @@
+.hub-service-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:25px 28px;border-radius:12px;background:#20382e;color:#fff}
+.hub-service-heading .eyebrow{color:#c5f277}
+.hub-service-heading h2{font:700 28px Manrope;letter-spacing:-.8px;margin:8px 0 5px}
+.hub-service-heading p{margin:0;color:#d0dbd3;font-size:13px}
+.hub-service-count{min-width:125px;padding:14px 18px;border:1px solid #ffffff30;border-radius:9px;text-align:center}
+.hub-service-count strong{display:block;color:#c5f277;font:800 28px Manrope}
+.hub-service-count span{font-size:11px;color:#d0dbd3}
+.hub-service-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:24px 0 14px}
+.hub-service-toolbar h3{margin:0;font:700 18px Manrope}
+.hub-custom-service{margin:0 0 16px}
+.hub-custom-service summary{font:700 14px Manrope;cursor:pointer}
+.hub-custom-service>p{font-size:12px;color:#66756d;line-height:1.5}
+.hub-catalog{margin-bottom:16px;background:#f9faf7}
+.hub-catalog h3{margin:0 0 6px;font:700 16px Manrope}
+.hub-catalog>p{margin:0 0 12px;color:#66756d;font-size:12px;line-height:1.55}
+.hub-catalog-list{display:grid;gap:8px}
+.hub-catalog-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;background:#fff;border:1px solid #e2e4dc;border-radius:7px}
+.hub-catalog-row>div{display:grid;gap:4px}
+.hub-catalog-row strong{font-size:13px}
+.hub-catalog-row span{font-size:11px;color:#66756d}
+.hub-catalog-row .button{min-height:40px}
+.hub-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.hub-service-card{min-width:0}
+.hub-service-card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hub-service-card-title h3{margin:2px 0 4px}
+.hub-service-card-title p{margin:0;color:#66756d;font-size:11px}
+.hub-rate-hint{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 12px;background:#f7f8f5;border-radius:6px;color:#66756d;font-size:11px}
+.hub-rate-hint strong{color:#17251f;font-size:12px}
+.hub-service-card .field{margin:12px 0}
+.hub-service-actions{display:flex;gap:9px;flex-wrap:wrap}
+.hub-service-actions .button{min-height:42px}
+@media(max-width:800px){.hub-service-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.hub-service-heading{align-items:flex-start;flex-direction:column;padding:20px}.hub-service-count{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 13px}.hub-service-count strong{font-size:22px}.hub-service-toolbar{align-items:flex-start;flex-direction:column}.hub-service-toolbar .button{width:100%}.hub-catalog-row{align-items:flex-start;flex-direction:column}.hub-catalog-row .button{width:100%}.hub-service-actions{display:grid;grid-template-columns:1fr}.hub-service-actions .button{width:100%}}

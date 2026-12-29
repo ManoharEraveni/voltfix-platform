@@ -121,6 +121,16 @@
                         </div>
                     </div>
 
+                    <div class="form-group mt-2">
+                        <label class="form-label">Vehicle types this hub can service *</label>
+                        <div class="grid-2">
+                            <label class="small" th:each="vt : ${vehicleTypes}" style="display:flex;gap:8px;align-items:center;">
+                                <input type="checkbox" th:field="*{supportedVehicleTypes}" th:value="${vt}">
+                                <span th:text="${vt.displayName}"></span>
+                            </label>
+                        </div>
+                    </div>
+
                     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
                     <h4 class="mb-2" style="color:var(--primary-dark);">Dedicated Login For This Hub</h4>
                     <div class="form-group">

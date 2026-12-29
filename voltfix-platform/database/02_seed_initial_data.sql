@@ -5,10 +5,10 @@
 -- Note on Login Accounts (users table):
 --   When you start admin-portal with the mysql profile for the first time,
 --   DataSeeder.java automatically inserts BCrypt-hashed accounts for:
---     - Super Admin: admin@voltfixhyd.in / admin123
+--     - Super Admin: admin@voltfixhyd.in (password supplied by ADMIN_SEED_PASSWORD)
 --     - All 6 Hub Logins: madhapur@, kukatpally@, banjarahills@,
---       secunderabad@, dilsukhnagar@, uppal@voltfixhyd.in / hub123
---     - 4 Mechanics: ramesh@, suresh@, arjun@, praveen@voltfixhyd.in / mech123
+--       secunderabad@, dilsukhnagar@, uppal@voltfixhyd.in (HUB_SEED_PASSWORD)
+--     - 4 Mechanics: ramesh@, suresh@, arjun@, praveen@voltfixhyd.in (MECHANIC_SEED_PASSWORD)
 --   That guarantees real BCrypt password hashes with zero manual hashing needed.
 -- =============================================================================
 

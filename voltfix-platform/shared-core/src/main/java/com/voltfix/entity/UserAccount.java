@@ -40,6 +40,10 @@ public class UserAccount {
     @JoinColumn(name = "branch_id")
     private Branch branch;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "petrol_bunk_id")
+    private PetrolBunk petrolBunk;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -93,6 +97,9 @@ public class UserAccount {
 
     public Branch getBranch() { return branch; }
     public void setBranch(Branch branch) { this.branch = branch; }
+
+    public PetrolBunk getPetrolBunk() { return petrolBunk; }
+    public void setPetrolBunk(PetrolBunk petrolBunk) { this.petrolBunk = petrolBunk; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

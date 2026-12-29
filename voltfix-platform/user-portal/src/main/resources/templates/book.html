@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Book EV Mechanic')}"></head>
+<head th:replace="~{fragments/layout :: head('Book Vehicle Repair')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
@@ -8,7 +8,7 @@
     <div class="container">
         <div class="section-header">
             <div>
-                <h1 class="section-title">Book Your EV Repair Mechanic</h1>
+                <h1 class="section-title">Book Vehicle Repair</h1>
                 <p class="section-sub">Choose services, location & slot — see your exact final price live before confirming.</p>
             </div>
         </div>
@@ -24,17 +24,21 @@
                     <h3>1. Vehicle & Repair Services</h3>
                     <div class="form-row mt-2">
                         <div class="form-group">
-                            <label class="form-label" for="vehicleType">EV Vehicle Type *</label>
-                            <select th:field="*{vehicleType}" id="vehicleType" class="form-control">
-                                <option th:each="vt : ${vehicleTypes}"
-                                        th:value="${vt}"
-                                        th:text="${vt.displayName}"></option>
+                            <label class="form-label" for="powerType">Power type *</label>
+                            <select th:field="*{powerType}" id="powerType" class="form-control">
+                                <option th:each="pt : ${powerTypes}" th:value="${pt}" th:text="${pt.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="vehicleClass">Vehicle class *</label>
+                            <select th:field="*{vehicleClass}" id="vehicleClass" class="form-control">
+                                <option th:each="vc : ${vehicleClasses}" th:value="${vc}" th:text="${vc.displayName}"></option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="vehicleBrandModel">Brand & Model *</label>
                             <input type="text" th:field="*{vehicleBrandModel}" id="vehicleBrandModel"
-                                   class="form-control" placeholder="e.g. Ather 450X, Ola S1 Pro, Nexon EV" required>
+                                   class="form-control" placeholder="e.g. Ather 450X, Honda Activa, Tata Nexon" required>
                             <div class="field-error" th:if="${#fields.hasErrors('vehicleBrandModel')}" th:errors="*{vehicleBrandModel}"></div>
                         </div>
                     </div>
@@ -44,7 +48,7 @@
                         <div class="service-option-list">
                             <label class="service-option"
                                    th:each="svc : ${services}"
-                                   th:attr="data-vehicle-type=${svc.vehicleType}">
+                                   th:attr="data-vehicle-type=${svc.vehicleType},data-power-type=${svc.vehicleType.powerType},data-vehicle-class=${svc.vehicleType.vehicleClass}">
                                 <input type="checkbox"
                                        class="svc-checkbox"
                                        name="serviceIds"
@@ -99,7 +103,8 @@
                                 <option value="">Auto-assign nearest Hyderabad branch</option>
                                 <option th:each="b : ${branches}"
                                         th:value="${b.id}"
-                                        th:text="${b.name + ' (' + b.area + ')'}"></option>
+                                        th:text="${b.name + ' (' + b.area + ')'}"
+                                        th:selected="${bookingRequest.branchId != null and bookingRequest.branchId == b.id}"></option>
                             </select>
                         </div>
                     </div>
@@ -162,7 +167,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="issueNotes">Describe the EV Issue (Optional)</label>
+                        <label class="form-label" for="issueNotes">Describe the issue (Optional)</label>
                         <textarea th:field="*{issueNotes}" id="issueNotes" class="form-control"
                                   placeholder="e.g., Error code on dashboard, scooter stops suddenly, charging port loose..."></textarea>
                     </div>
@@ -172,7 +177,7 @@
                 <div class="summary-box">
                     <h3>Live Price Breakdown</h3>
                     <div id="estimateEmpty" style="color:#94a3b8;font-size:0.9rem;padding:18px 0;">
-                        ← Select one or more EV repair services to see transparent charges and your nearest Hyderabad branch.
+                        ← Select services to see transparent charges and the nearest compatible Hyderabad hub.
                     </div>
 
                     <div id="estimateSummary" style="display:none;">

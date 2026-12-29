@@ -53,6 +53,15 @@
                         <input type="number" step="0.0001" th:field="*{longitude}" class="form-control" required>
                     </div>
                 </div>
+                <div class="form-group mt-2">
+                    <label class="form-label">Vehicle types this hub can service *</label>
+                    <div class="grid-2">
+                        <label class="small" th:each="vt : ${vehicleTypes}" style="display:flex;gap:8px;align-items:center;">
+                            <input type="checkbox" th:field="*{supportedVehicleTypes}" th:value="${vt}">
+                            <span th:text="${vt.displayName}"></span>
+                        </label>
+                    </div>
+                </div>
                 <div class="flex mt-2">
                     <button type="submit" class="btn btn-primary">Save Hub Changes</button>
                     <a th:href="@{/admin/hubs}" class="btn btn-outline">Cancel</a>

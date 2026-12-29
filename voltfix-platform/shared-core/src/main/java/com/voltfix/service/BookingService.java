@@ -10,18 +10,20 @@ import com.voltfix.repository.RepairServiceRepository;
 import com.voltfix.repository.UserAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
+import com.voltfix.messaging.BookingCreatedEvent;
 
 import java.math.BigDecimal;
-import java.security.SecureRandom;
 import java.time.Year;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDateTime;
 import java.util.stream.Collectors;
+import java.util.HashSet;
 
 @Service
 public class BookingService {
-
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final BookingRepository bookingRepository;
     private final BranchRepository branchRepository;
@@ -29,23 +31,33 @@ public class BookingService {
     private final UserAccountRepository userAccountRepository;
     private final HyderabadLocationService locationService;
     private final PricingService pricingService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public BookingService(BookingRepository bookingRepository,
                           BranchRepository branchRepository,
                           RepairServiceRepository serviceRepository,
                           UserAccountRepository userAccountRepository,
                           HyderabadLocationService locationService,
-                          PricingService pricingService) {
+                          PricingService pricingService,
+                          ApplicationEventPublisher eventPublisher) {
         this.bookingRepository = bookingRepository;
         this.branchRepository = branchRepository;
         this.serviceRepository = serviceRepository;
         this.userAccountRepository = userAccountRepository;
         this.locationService = locationService;
         this.pricingService = pricingService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public Booking createBooking(BookingRequest request) {
+        if (request.getVehicleType() == null) {
+            throw new BusinessException("Select a power type and vehicle class.");
+        }
+        List<RepairService> requestedServices = serviceRepository.findByActiveTrueAndIdIn(request.getServiceIds());
+        if (requestedServices.stream().anyMatch(service -> service.getVehicleType() != request.getVehicleType())) {
+            throw new BusinessException("Selected repair services do not match the selected vehicle.");
+        }
         EstimateRequest estReq = new EstimateRequest();
         estReq.setServiceIds(request.getServiceIds());
         estReq.setServiceMode(request.getServiceMode());
@@ -56,6 +68,9 @@ public class BookingService {
         estReq.setLongitude(request.getLongitude());
 
         EstimateResponse estimate = pricingService.calculateEstimate(estReq);
+        if (!estimate.withinServiceRadius()) {
+            throw new BusinessException("This location is outside the service area. Please contact the selected hub.");
+        }
 
         Branch branch = branchRepository.findById(estimate.branchId())
                 .orElseThrow(() -> new ResourceNotFoundException("Hub not found."));
@@ -106,7 +121,12 @@ public class BookingService {
         booking.setStatus(BookingStatus.PENDING);
         booking.setPaymentStatus(PaymentStatus.PENDING);
 
-        return bookingRepository.save(booking);
+        Booking saved = bookingRepository.save(booking);
+        eventPublisher.publishEvent(new BookingCreatedEvent(
+                saved.getId(), saved.getBookingCode(), saved.getBranch().getId(),
+                saved.getCustomerName(), saved.getCustomerPhone(), saved.getCustomerEmail(),
+                saved.getCreatedAt()));
+        return saved;
     }
 
     public Booking getByCode(String code) {
@@ -118,6 +138,43 @@ public class BookingService {
         return bookingRepository.findByBookingCodeIgnoreCaseAndCustomerPhone(code.trim(), phone.trim())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No booking matched that Booking Code and Mobile Number. Please verify both details."));
+    }
+
+    @Transactional
+    public Booking updateCustomerTrackingLocation(String code, String phone, double latitude, double longitude) {
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            throw new BusinessException("The location coordinates are invalid.");
+        }
+        Booking booking = trackBooking(code, phone);
+        booking.setCustomerTrackingLatitude(latitude);
+        booking.setCustomerTrackingLongitude(longitude);
+        booking.setCustomerTrackingUpdatedAt(LocalDateTime.now());
+
+        // For hub visits, geofence arrival advances the booking without requiring a manual refresh.
+        if (booking.getServiceMode() == ServiceMode.BRANCH
+                && booking.getStatus() != BookingStatus.COMPLETED
+                && booking.getStatus() != BookingStatus.CANCELLED) {
+            double distanceKm = distanceKm(latitude, longitude,
+                    booking.getBranch().getLatitude(), booking.getBranch().getLongitude());
+            if (distanceKm <= 0.15) {
+                booking.setStatus(BookingStatus.IN_PROGRESS);
+            } else if (booking.getStatus() == BookingStatus.PENDING
+                    || booking.getStatus() == BookingStatus.CONFIRMED
+                    || booking.getStatus() == BookingStatus.MECHANIC_ASSIGNED) {
+                booking.setStatus(BookingStatus.EN_ROUTE);
+            }
+        }
+        return bookingRepository.save(booking);
+    }
+
+    private double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+        double earthRadiusKm = 6371.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     public List<Booking> getAllBookings(BookingStatus status, Long branchId) {
@@ -136,11 +193,45 @@ public class BookingService {
     }
 
     public List<Booking> getBookingsForMechanic(UserAccount mechanic) {
-        if (mechanic.getBranch() != null) {
-            return bookingRepository.findByAssignedMechanicIdOrBranchIdOrderByCreatedAtDesc(
-                    mechanic.getId(), mechanic.getBranch().getId());
+        if (mechanic.getRole() == Role.MECHANIC && mechanic.isActive() && mechanic.getBranch() != null) {
+            return bookingRepository.findAvailableOrAssignedToMechanic(
+                    mechanic.getBranch().getId(), mechanic.getId(), BookingStatus.COMPLETED, BookingStatus.CANCELLED);
         }
-        return bookingRepository.findByAssignedMechanicIdOrderByCreatedAtDesc(mechanic.getId());
+        return List.of();
+    }
+
+    public List<UserAccount> getAvailableMechanicsForBranch(Long branchId) {
+        var busyMechanicIds = new HashSet<>(bookingRepository.findBusyMechanicIdsByBranchId(
+                branchId, BookingStatus.COMPLETED, BookingStatus.CANCELLED));
+        return userAccountRepository.findByRoleAndActiveTrueAndBranchIdOrderByFullNameAsc(Role.MECHANIC, branchId)
+                .stream()
+                .filter(mechanic -> !busyMechanicIds.contains(mechanic.getId()))
+                .toList();
+    }
+
+    @Transactional
+    public Booking acceptBooking(Long bookingId, UserAccount mechanic) {
+        if (mechanic.getRole() != Role.MECHANIC || !mechanic.isActive() || mechanic.getBranch() == null) {
+            throw new BusinessException("Only an active mechanic assigned to a hub can accept jobs.");
+        }
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found."));
+        if (!booking.getBranch().getId().equals(mechanic.getBranch().getId())) {
+            throw new BusinessException("You can only accept jobs assigned to your hub.");
+        }
+        if (booking.getStatus() == BookingStatus.COMPLETED || booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new BusinessException("This booking is already closed and cannot be accepted.");
+        }
+        if (booking.getAssignedMechanic() != null) {
+            if (booking.getAssignedMechanic().getId().equals(mechanic.getId())) return booking;
+            throw new BusinessException("Another mechanic has already accepted this booking.");
+        }
+        ensureMechanicAvailable(mechanic, booking.getId());
+        booking.setAssignedMechanic(mechanic);
+        if (booking.getStatus() == BookingStatus.PENDING || booking.getStatus() == BookingStatus.CONFIRMED) {
+            booking.setStatus(BookingStatus.MECHANIC_ASSIGNED);
+        }
+        return bookingRepository.save(booking);
     }
 
     @Transactional
@@ -156,6 +247,11 @@ public class BookingService {
             UserAccount mechanic = userAccountRepository.findById(mechanicId)
                     .filter(u -> u.getRole() == Role.MECHANIC)
                     .orElseThrow(() -> new BusinessException("Selected user is not a valid mechanic."));
+            if (!mechanic.isActive() || mechanic.getBranch() == null
+                    || !mechanic.getBranch().getId().equals(booking.getBranch().getId())) {
+                throw new BusinessException("Selected mechanic must be active and belong to this hub.");
+            }
+            ensureMechanicAvailable(mechanic, booking.getId());
             booking.setAssignedMechanic(mechanic);
             if (booking.getStatus() == BookingStatus.PENDING || booking.getStatus() == BookingStatus.CONFIRMED) {
                 booking.setStatus(BookingStatus.MECHANIC_ASSIGNED);
@@ -175,9 +271,15 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found."));
 
+        if (mechanic.getRole() != Role.MECHANIC || !mechanic.isActive()
+                || mechanic.getBranch() == null
+                || !mechanic.getBranch().getId().equals(booking.getBranch().getId())) {
+            throw new BusinessException("You can only manage jobs at your assigned hub.");
+        }
         if (booking.getAssignedMechanic() == null) {
+            ensureMechanicAvailable(mechanic, booking.getId());
             booking.setAssignedMechanic(mechanic);
-        } else if (!booking.getAssignedMechanic().getId().equals(mechanic.getId()) && mechanic.getRole() == Role.MECHANIC) {
+        } else if (!booking.getAssignedMechanic().getId().equals(mechanic.getId())) {
             throw new BusinessException("This job is assigned to another mechanic.");
         }
 
@@ -195,6 +297,13 @@ public class BookingService {
             booking.setMechanicNotes(req.getMechanicNotes().trim());
         }
         return bookingRepository.save(booking);
+    }
+
+    private void ensureMechanicAvailable(UserAccount mechanic, Long bookingId) {
+        if (bookingRepository.existsByAssignedMechanicIdAndStatusNotInAndIdNot(
+                mechanic.getId(), List.of(BookingStatus.COMPLETED, BookingStatus.CANCELLED), bookingId)) {
+            throw new BusinessException("This mechanic already has an active task. They can be assigned again after it is completed or cancelled.");
+        }
     }
 
     public DashboardStatsDto getDashboardStats() {
@@ -236,13 +345,6 @@ public class BookingService {
 
     private String generateBookingCode() {
         int year = Year.now().getValue();
-        for (int attempt = 0; attempt < 20; attempt++) {
-            int num = 1000 + RANDOM.nextInt(9000);
-            String candidate = "VF-HYD-" + year + "-" + num;
-            if (bookingRepository.findByBookingCodeIgnoreCase(candidate).isEmpty()) {
-                return candidate;
-            }
-        }
-        return "VF-HYD-" + year + "-" + (System.currentTimeMillis() % 100000);
+        return "VF-HYD-" + year + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
     }
 }

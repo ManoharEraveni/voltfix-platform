@@ -2,6 +2,7 @@ package com.voltfix.service;
 
 import com.voltfix.dto.HubCreateRequest;
 import com.voltfix.dto.HubServiceView;
+import com.voltfix.dto.HubServiceCreateRequest;
 import com.voltfix.dto.MechanicCreateRequest;
 import com.voltfix.entity.*;
 import com.voltfix.exception.BusinessException;
@@ -19,6 +20,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -80,7 +82,10 @@ public class CatalogService {
                 req.getOpenHours().trim(),
                 true
         );
+        branch.setServiceCatalogInitialized(true);
         Branch savedBranch = branchRepository.save(branch);
+        savedBranch.setSupportedVehicleTypes(req.getSupportedVehicleTypes());
+        branchRepository.save(savedBranch);
 
         // Create dedicated login account for THIS hub
         UserAccount hubLogin = new UserAccount(
@@ -109,6 +114,7 @@ public class CatalogService {
         existing.setLatitude(form.getLatitude());
         existing.setLongitude(form.getLongitude());
         existing.setOpenHours(form.getOpenHours().trim());
+        existing.setSupportedVehicleTypes(form.getSupportedVehicleTypes());
         return branchRepository.save(existing);
     }
 
@@ -190,6 +196,9 @@ public class CatalogService {
 
     // --- Per-Hub Service Offerings & Custom Rates ---
     public List<HubServiceView> getHubServiceViews(Long branchId, boolean onlyAvailable) {
+        if (onlyAvailable && !getBranchById(branchId).isActive()) {
+            throw new ResourceNotFoundException("This hub is currently unavailable.");
+        }
         Map<Long, HubServiceOffering> offerings = offeringRepository.findByBranchId(branchId)
                 .stream()
                 .collect(Collectors.toMap(o -> o.getService().getId(), o -> o, (a, b) -> a));
@@ -197,7 +206,7 @@ public class CatalogService {
         return serviceRepository.findByActiveTrueOrderByVehicleTypeAscCategoryAscBasePriceAsc().stream()
                 .map(svc -> {
                     HubServiceOffering off = offerings.get(svc.getId());
-                    boolean avail = (off == null) || off.isAvailable();
+                    boolean avail = off != null && off.isAvailable();
                     BigDecimal custom = (off != null) ? off.getCustomPrice() : null;
                     BigDecimal effective = (custom != null) ? custom : svc.getBasePrice();
                     return new HubServiceView(svc, effective, custom, avail, custom != null);
@@ -223,6 +232,24 @@ public class CatalogService {
         return offeringRepository.save(offering);
     }
 
+    @Transactional
+    public void removeHubServiceOffering(Long branchId, Long serviceId) {
+        offeringRepository.findByBranchIdAndServiceId(branchId, serviceId)
+                .ifPresent(offeringRepository::delete);
+    }
+
+    @Transactional
+    public RepairService createHubService(Long branchId, HubServiceCreateRequest request) {
+        Branch branch = getBranchById(branchId);
+        String code = ("HUB-" + branchId + "-" + UUID.randomUUID().toString().substring(0, 8)).toUpperCase();
+        RepairService service = new RepairService(code, request.name().trim(), request.description().trim(),
+                request.category(), request.vehicleType(), request.basePrice().setScale(2, RoundingMode.HALF_UP),
+                request.estimatedMinutes(), request.warrantyDays(), request.doorstepEligible());
+        RepairService saved = serviceRepository.save(service);
+        offeringRepository.save(new HubServiceOffering(branch, saved, null, true));
+        return saved;
+    }
+
     // --- Mechanics ---
     public List<UserAccount> getAllMechanics() {
         return userAccountRepository.findByRoleOrderByFullNameAsc(Role.MECHANIC);
@@ -242,6 +269,9 @@ public class CatalogService {
             throw new BusinessException("An account with email already exists: " + request.getEmail());
         }
         Branch branch = getBranchById(request.getBranchId());
+        if (!branch.isActive()) {
+            throw new BusinessException("Assign mechanics only to an active hub.");
+        }
         UserAccount mechanic = new UserAccount(
                 request.getFullName().trim(),
                 request.getEmail().trim().toLowerCase(),
@@ -255,9 +285,13 @@ public class CatalogService {
     }
 
     @Transactional
-    public void toggleMechanicActive(Long id) {
+    public void toggleMechanicActive(Long id, Long requiredBranchId) {
         UserAccount mechanic = userAccountRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Mechanic not found."));
+        if (mechanic.getRole() != Role.MECHANIC || mechanic.getBranch() == null
+                || !mechanic.getBranch().getId().equals(requiredBranchId)) {
+            throw new BusinessException("You can only manage mechanics assigned to your hub.");
+        }
         mechanic.setActive(!mechanic.isActive());
         userAccountRepository.save(mechanic);
     }

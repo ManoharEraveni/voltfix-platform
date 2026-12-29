@@ -27,14 +27,14 @@ public class AuthAndInvoiceController {
         if (authentication == null) return "redirect:/login";
         UserAccount user = userAccountRepository.findByEmailIgnoreCase(authentication.getName()).orElse(null);
         if (user == null) return "redirect:/login";
-        if (user.getRole() == Role.ADMIN) return "redirect:/admin";
-        if (user.getRole() == Role.HUB_MANAGER) return "redirect:/hub";
-        return "redirect:/mechanic";
+        if (user.getRole() == Role.ADMIN) return "redirect:/#/dashboard";
+        if (user.getRole() == Role.HUB_MANAGER) return "redirect:/#/hub";
+        return "redirect:/#/mechanic";
     }
 
     @GetMapping("/login")
     public String login() {
-        return "login";
+        return "forward:/index.html";
     }
 
     @GetMapping("/booking/{code}/invoice")

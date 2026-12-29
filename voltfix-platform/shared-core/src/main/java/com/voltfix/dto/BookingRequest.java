@@ -3,7 +3,10 @@ package com.voltfix.dto;
 import com.voltfix.entity.ServiceMode;
 import com.voltfix.entity.UrgencyLevel;
 import com.voltfix.entity.VehicleType;
+import com.voltfix.entity.VehiclePowerType;
+import com.voltfix.entity.VehicleClass;
 import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.FutureOrPresent;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,8 +25,10 @@ public class BookingRequest {
     @Email(message = "Enter a valid email address")
     private String customerEmail;
 
-    @NotNull(message = "Please select your EV type")
+    @NotNull(message = "Please select your power type and vehicle class")
     private VehicleType vehicleType = VehicleType.EV_SCOOTER;
+    private VehiclePowerType powerType = VehiclePowerType.EV;
+    private VehicleClass vehicleClass = VehicleClass.SCOOTER;
 
     @NotBlank(message = "Enter EV brand and model (e.g. Ather 450X, Ola S1 Pro)")
     @Size(max = 120)
@@ -54,6 +59,7 @@ public class BookingRequest {
     private Double longitude;
 
     @NotNull(message = "Select preferred service date")
+    @FutureOrPresent(message = "Preferred service date cannot be in the past")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate preferredDate = LocalDate.now();
 
@@ -63,7 +69,7 @@ public class BookingRequest {
     @Size(max = 600)
     private String issueNotes;
 
-    @NotEmpty(message = "Select at least one EV repair service")
+    @NotEmpty(message = "Select at least one repair service")
     private List<Long> serviceIds = new ArrayList<>();
 
     public String getCustomerName() { return customerName; }
@@ -76,7 +82,26 @@ public class BookingRequest {
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
 
     public VehicleType getVehicleType() { return vehicleType; }
-    public void setVehicleType(VehicleType vehicleType) { this.vehicleType = vehicleType; }
+    public void setVehicleType(VehicleType vehicleType) {
+        this.vehicleType = vehicleType;
+        if (vehicleType != null) {
+            this.powerType = vehicleType.getPowerType();
+            this.vehicleClass = vehicleType.getVehicleClass();
+        }
+    }
+    public VehiclePowerType getPowerType() { return powerType; }
+    public void setPowerType(VehiclePowerType powerType) {
+        this.powerType = powerType;
+        updateVehicleType();
+    }
+    public VehicleClass getVehicleClass() { return vehicleClass; }
+    public void setVehicleClass(VehicleClass vehicleClass) {
+        this.vehicleClass = vehicleClass;
+        updateVehicleType();
+    }
+    private void updateVehicleType() {
+        if (powerType != null && vehicleClass != null) vehicleType = VehicleType.of(powerType, vehicleClass);
+    }
 
     public String getVehicleBrandModel() { return vehicleBrandModel; }
     public void setVehicleBrandModel(String vehicleBrandModel) { this.vehicleBrandModel = vehicleBrandModel; }

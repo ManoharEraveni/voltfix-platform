@@ -1,7 +1,0 @@
-com\voltfix\admin\controller\HubManagerController.class
-com\voltfix\admin\controller\AuthAndInvoiceController.class
-com\voltfix\admin\config\AdminSecurityConfig.class
-com\voltfix\admin\AdminPortalApplication.class
-com\voltfix\admin\controller\MechanicController.class
-com\voltfix\admin\controller\SuperAdminController.class
-com\voltfix\admin\config\AdminModelAdvice.class

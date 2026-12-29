@@ -4,6 +4,8 @@ import com.voltfix.dto.BranchDistanceDto;
 import com.voltfix.dto.HyderabadLocality;
 import com.voltfix.entity.Branch;
 import com.voltfix.entity.Role;
+import com.voltfix.entity.VehicleType;
+import com.voltfix.exception.BusinessException;
 import com.voltfix.repository.BranchRepository;
 import com.voltfix.repository.UserAccountRepository;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -100,12 +104,26 @@ public class HyderabadLocationService {
     }
 
     public List<BranchDistanceDto> rankBranchesByDistance(double userLat, double userLng) {
-        return branchRepository.findByActiveTrueOrderByNameAsc().stream()
+        return rankBranchesByDistance(userLat, userLng, null);
+    }
+
+    public List<BranchDistanceDto> rankBranchesByDistance(double userLat, double userLng, VehicleType vehicleType) {
+        List<Branch> branches = branchRepository.findByActiveTrueOrderByNameAsc();
+        if (vehicleType != null) {
+            branches = branches.stream()
+                    .filter(branch -> branch.getSupportedVehicleTypes().contains(vehicleType))
+                    .toList();
+        }
+        if (branches.isEmpty()) return List.of();
+        List<Long> branchIds = branches.stream().map(Branch::getId).toList();
+        Map<Long, Long> mechanicCounts = userAccountRepository.countActiveByRoleAndBranchIds(Role.MECHANIC, branchIds)
+                .stream().collect(java.util.stream.Collectors.toMap(
+                        UserAccountRepository.MechanicCountByBranch::getBranchId,
+                        UserAccountRepository.MechanicCountByBranch::getMechanicCount));
+        return branches.stream()
                 .map(branch -> {
                     BigDecimal dist = calculateRoadDistanceKm(userLat, userLng, branch.getLatitude(), branch.getLongitude());
-                    int mechCount = userAccountRepository
-                            .findByRoleAndActiveTrueAndBranchIdOrderByFullNameAsc(Role.MECHANIC, branch.getId())
-                            .size();
+                    int mechCount = Math.toIntExact(mechanicCounts.getOrDefault(branch.getId(), 0L));
                     return new BranchDistanceDto(branch, dist, estimateArrivalMinutes(dist), mechCount);
                 })
                 .sorted(Comparator.comparing(BranchDistanceDto::distanceKm))
@@ -113,9 +131,15 @@ public class HyderabadLocationService {
     }
 
     public BranchDistanceDto findNearestBranch(double userLat, double userLng) {
-        List<BranchDistanceDto> ranked = rankBranchesByDistance(userLat, userLng);
+        return findNearestBranch(userLat, userLng, null);
+    }
+
+    public BranchDistanceDto findNearestBranch(double userLat, double userLng, VehicleType vehicleType) {
+        List<BranchDistanceDto> ranked = rankBranchesByDistance(userLat, userLng, vehicleType);
         if (ranked.isEmpty()) {
-            throw new IllegalStateException("No active EV repair branches configured in Hyderabad.");
+            throw new BusinessException(vehicleType == null
+                    ? "No active repair hubs are configured."
+                    : "No active hub currently supports " + vehicleType.getDisplayName() + ".");
         }
         return ranked.get(0);
     }

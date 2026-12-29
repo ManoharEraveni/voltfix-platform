@@ -1,6 +1,6 @@
 -- Central Shared Database Schema for VoltFix Hyderabad Platform (MySQL 8+)
 -- Both admin-portal (port 8081) and user-portal (port 8080) connect to THIS SAME database.
--- Hibernate also auto-creates/updates tables via spring.jpa.hibernate.ddl-auto=update.
+-- Apply this schema before startup; the MySQL profiles validate it and do not mutate production tables.
 
 CREATE DATABASE IF NOT EXISTS voltfix_hyd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE voltfix_hyd;
@@ -18,7 +18,29 @@ CREATE TABLE IF NOT EXISTS branches (
     longitude DOUBLE NOT NULL,
     open_hours VARCHAR(60) NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
+    service_catalog_initialized BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Vehicle and power types handled by each hub; a hub may support multiple combinations.
+CREATE TABLE IF NOT EXISTS branch_vehicle_types (
+    branch_id BIGINT NOT NULL,
+    vehicle_type VARCHAR(30) NOT NULL,
+    PRIMARY KEY (branch_id, vehicle_type),
+    CONSTRAINT fk_branch_vehicle_types_branch FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS petrol_bunks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    area VARCHAR(80) NOT NULL,
+    pincode VARCHAR(10) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Stores SUPER ADMIN, individual HUB_MANAGER (one login per hub), and MECHANIC accounts
@@ -28,16 +50,39 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(120) NOT NULL UNIQUE,
     phone VARCHAR(20) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(25) NOT NULL, -- ADMIN, HUB_MANAGER, MECHANIC
+    role VARCHAR(25) NOT NULL, -- ADMIN, HUB_MANAGER, MECHANIC, PETROL_BUNK_MEMBER
     specialization VARCHAR(120),
     available BOOLEAN NOT NULL DEFAULT TRUE,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     branch_id BIGINT NULL,
+    petrol_bunk_id BIGINT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_users_branch FOREIGN KEY (branch_id) REFERENCES branches(id)
+    CONSTRAINT fk_users_branch FOREIGN KEY (branch_id) REFERENCES branches(id),
+    CONSTRAINT fk_users_petrol_bunk FOREIGN KEY (petrol_bunk_id) REFERENCES petrol_bunks(id)
 );
 
--- Global EV repair service catalog and default base rates
+CREATE TABLE IF NOT EXISTS fuel_emergency_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    request_code VARCHAR(40) NOT NULL UNIQUE,
+    customer_name VARCHAR(100) NOT NULL,
+    customer_phone VARCHAR(20) NOT NULL,
+    vehicle_details VARCHAR(120) NULL,
+    liters_requested INT NOT NULL,
+    area_name VARCHAR(100) NOT NULL,
+    address_line VARCHAR(255) NOT NULL,
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    petrol_bunk_id BIGINT NOT NULL,
+    assigned_member_id BIGINT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fuel_request_bunk FOREIGN KEY (petrol_bunk_id) REFERENCES petrol_bunks(id),
+    CONSTRAINT fk_fuel_request_member FOREIGN KEY (assigned_member_id) REFERENCES users(id),
+    INDEX idx_fuel_request_bunk_status (petrol_bunk_id, status)
+);
+
+-- Vehicle repair service catalog and default base rates
 CREATE TABLE IF NOT EXISTS repair_services (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(30) NOT NULL UNIQUE,
@@ -82,6 +127,9 @@ CREATE TABLE IF NOT EXISTS bookings (
     landmark VARCHAR(150),
     latitude DOUBLE,
     longitude DOUBLE,
+    customer_tracking_latitude DOUBLE,
+    customer_tracking_longitude DOUBLE,
+    customer_tracking_updated_at DATETIME(6),
     distance_km DECIMAL(6, 2) NOT NULL DEFAULT 0.00,
     preferred_date DATE NOT NULL,
     preferred_slot VARCHAR(40) NOT NULL,

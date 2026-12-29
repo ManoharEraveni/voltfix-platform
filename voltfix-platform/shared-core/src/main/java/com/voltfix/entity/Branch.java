@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "branches")
@@ -55,6 +59,16 @@ public class Branch {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(name = "service_catalog_initialized", nullable = false, columnDefinition = "boolean default false")
+    private boolean serviceCatalogInitialized = false;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "branch_vehicle_types", joinColumns = @JoinColumn(name = "branch_id"))
+    @Column(name = "vehicle_type", nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private Set<VehicleType> supportedVehicleTypes = new LinkedHashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -118,6 +132,12 @@ public class Branch {
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public boolean isServiceCatalogInitialized() { return serviceCatalogInitialized; }
+    public void setServiceCatalogInitialized(boolean initialized) { this.serviceCatalogInitialized = initialized; }
+    public Set<VehicleType> getSupportedVehicleTypes() { return supportedVehicleTypes; }
+    public void setSupportedVehicleTypes(Set<VehicleType> supportedVehicleTypes) {
+        this.supportedVehicleTypes = supportedVehicleTypes == null ? new LinkedHashSet<>() : new LinkedHashSet<>(supportedVehicleTypes);
+    }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Nearest Hyderabad EV Branches')}"></head>
+<head th:replace="~{fragments/layout :: head('Find a Vehicle Repair Hub')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
@@ -8,15 +8,30 @@
     <div class="container">
         <div class="section-header">
             <div>
-                <h1 class="section-title">Find Nearest EV Repair Branch in Hyderabad</h1>
+                <h1 class="section-title">Find a Hub for Your Vehicle</h1>
                 <p class="section-sub">
-                    Pick your locality or use browser GPS to sort all branches by road distance & ETA.
+                    Select your vehicle, then find the closest hub that supports it.
                 </p>
             </div>
         </div>
 
-        <form method="get" th:action="@{/branches}" class="card mb-3">
-            <div class="form-row" style="grid-template-columns: 1.5fr auto auto; align-items: end;">
+        <form id="branchSearchForm" method="get" th:action="@{/branches}" class="card mb-3">
+            <input type="hidden" name="vehicleType" id="vehicleType" th:value="${selectedVehicleType}">
+            <div class="form-row" style="grid-template-columns: 1fr 1fr 1.5fr auto auto; align-items: end;">
+                <div>
+                    <label class="form-label" for="powerType">Power type</label>
+                    <select id="powerType" class="form-control">
+                        <option th:each="pt : ${powerTypes}" th:value="${pt}" th:text="${pt.displayName}"
+                                th:selected="${selectedVehicleType.powerType == pt}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="vehicleClass">Vehicle class</label>
+                    <select id="vehicleClass" class="form-control">
+                        <option th:each="vc : ${vehicleClasses}" th:value="${vc}" th:text="${vc.displayName}"
+                                th:selected="${selectedVehicleType.vehicleClass == vc}"></option>
+                    </select>
+                </div>
                 <div>
                     <label class="form-label" for="area">Select Hyderabad Locality</label>
                     <select id="area" name="area" class="form-control">
@@ -33,6 +48,11 @@
                 Showing branches sorted closest to: <strong th:text="${selectedArea}">Madhapur</strong>
             </p>
         </form>
+
+        <div class="alert alert-info" th:if="${#lists.isEmpty(rankedBranches)}">
+            No active hub currently supports <strong th:text="${selectedVehicleType.displayName}"></strong>.
+            Try another vehicle type or contact support.
+        </div>
 
         <div class="grid-2">
             <div class="card" th:each="item, iter : ${rankedBranches}"
@@ -59,7 +79,7 @@
                 <div class="flex mt-3">
                     <a th:href="@{/branches/{id}(id=${item.branch.id})}"
                        class="btn btn-dark btn-sm">View Services &amp; Rates</a>
-                    <a th:href="@{/book(branchId=${item.branch.id}, area=${selectedArea})}"
+                    <a th:href="@{/book(branchId=${item.branch.id}, area=${selectedArea}, vehicleType=${selectedVehicleType})}"
                        class="btn btn-primary btn-sm">Book This Hub</a>
                     <a th:href="'tel:' + ${item.branch.phone}" class="btn btn-outline btn-sm">
                         📞 <span th:text="${item.branch.phone}">Call</span>

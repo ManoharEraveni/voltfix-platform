@@ -37,9 +37,23 @@ CREATE TABLE IF NOT EXISTS branches (
     longitude       DOUBLE         NOT NULL,
     open_hours      VARCHAR(60)    NOT NULL DEFAULT '8:00 AM - 9:00 PM',
     active          BOOLEAN        NOT NULL DEFAULT TRUE,
+    service_catalog_initialized BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_branches_active (active),
     INDEX idx_branches_area (area)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS petrol_bunks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    area VARCHAR(80) NOT NULL,
+    pincode VARCHAR(10) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------------------------------
@@ -57,12 +71,36 @@ CREATE TABLE IF NOT EXISTS users (
     available       BOOLEAN        NOT NULL DEFAULT TRUE,
     active          BOOLEAN        NOT NULL DEFAULT TRUE,
     branch_id       BIGINT         NULL,
+    petrol_bunk_id  BIGINT         NULL,
     created_at      TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'HUB_MANAGER', 'MECHANIC')),
+    CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'HUB_MANAGER', 'MECHANIC', 'PETROL_BUNK_MEMBER')),
     CONSTRAINT fk_users_branch FOREIGN KEY (branch_id) REFERENCES branches(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_users_petrol_bunk FOREIGN KEY (petrol_bunk_id) REFERENCES petrol_bunks(id)
         ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX idx_users_role_branch (role, branch_id),
     INDEX idx_users_active (active)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fuel_emergency_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    request_code VARCHAR(40) NOT NULL UNIQUE,
+    customer_name VARCHAR(100) NOT NULL,
+    customer_phone VARCHAR(20) NOT NULL,
+    vehicle_details VARCHAR(120) NULL,
+    liters_requested INT NOT NULL,
+    area_name VARCHAR(100) NOT NULL,
+    address_line VARCHAR(255) NOT NULL,
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    petrol_bunk_id BIGINT NOT NULL,
+    assigned_member_id BIGINT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fuel_request_bunk FOREIGN KEY (petrol_bunk_id) REFERENCES petrol_bunks(id),
+    CONSTRAINT fk_fuel_request_member FOREIGN KEY (assigned_member_id) REFERENCES users(id),
+    INDEX idx_fuel_request_bunk_status (petrol_bunk_id, status)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------------------------------
@@ -126,6 +164,9 @@ CREATE TABLE IF NOT EXISTS bookings (
     landmark             VARCHAR(150)   NULL,
     latitude             DOUBLE         NULL,
     longitude            DOUBLE         NULL,
+    customer_tracking_latitude DOUBLE    NULL,
+    customer_tracking_longitude DOUBLE   NULL,
+    customer_tracking_updated_at DATETIME(6) NULL,
     distance_km          DECIMAL(6, 2)  NOT NULL DEFAULT 0.00,
     preferred_date       DATE           NOT NULL,
     preferred_slot       VARCHAR(40)    NOT NULL,

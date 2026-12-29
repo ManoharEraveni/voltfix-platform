@@ -43,7 +43,11 @@ public class PricingService {
     public EstimateResponse calculateEstimate(EstimateRequest request) {
         List<RepairService> selectedServices = serviceRepository.findByActiveTrueAndIdIn(request.getServiceIds());
         if (selectedServices.isEmpty()) {
-            throw new BusinessException("Please select at least one valid EV repair service.");
+            throw new BusinessException("Please select at least one valid repair service.");
+        }
+        VehicleType requestedType = selectedServices.get(0).getVehicleType();
+        if (selectedServices.stream().anyMatch(service -> service.getVehicleType() != requestedType)) {
+            throw new BusinessException("Choose services for one vehicle type at a time.");
         }
 
         double[] coords = locationService.resolveCoordinates(
@@ -57,11 +61,14 @@ public class PricingService {
             branch = branchRepository.findById(request.getBranchId())
                     .filter(Branch::isActive)
                     .orElseThrow(() -> new ResourceNotFoundException("Selected hub is currently unavailable."));
+            if (!branch.getSupportedVehicleTypes().contains(requestedType)) {
+                throw new BusinessException("Selected hub does not service " + requestedType.getDisplayName() + ".");
+            }
             distanceKm = locationService.calculateRoadDistanceKm(
                     coords[0], coords[1], branch.getLatitude(), branch.getLongitude());
             etaMinutes = locationService.estimateArrivalMinutes(distanceKm);
         } else {
-            BranchDistanceDto nearest = locationService.findNearestBranch(coords[0], coords[1]);
+            BranchDistanceDto nearest = locationService.findNearestBranch(coords[0], coords[1], requestedType);
             branch = nearest.branch();
             distanceKm = nearest.distanceKm();
             etaMinutes = nearest.estimatedArrivalMinutes();
@@ -78,10 +85,10 @@ public class PricingService {
 
         for (RepairService svc : selectedServices) {
             HubServiceOffering offering = offeringsByServiceId.get(svc.getId());
-            if (offering != null && !offering.isAvailable()) {
+            if (offering == null || !offering.isAvailable()) {
                 throw new BusinessException("'" + svc.getName() + "' is currently unavailable at " + branch.getName() + ". Please pick another hub or uncheck it.");
             }
-            BigDecimal effectivePrice = (offering != null) ? offering.getEffectivePrice() : svc.getBasePrice();
+            BigDecimal effectivePrice = offering.getEffectivePrice();
             serviceSubtotal = serviceSubtotal.add(effectivePrice);
             estimatedRepairMinutes += svc.getEstimatedMinutes();
             lineItems.add(new EstimateResponse.ServiceLineItem(svc.getId(), svc.getName(), effectivePrice, svc.getWarrantyDays()));

@@ -1,0 +1,4 @@
+**/target/
+react-frontend/node_modules/
+*.log
+.startup-log.txt

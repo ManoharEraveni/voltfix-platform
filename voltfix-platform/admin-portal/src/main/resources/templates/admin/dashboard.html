@@ -29,8 +29,8 @@
                 <div class="kpi-value" th:text="${stats.activeBookings}">0</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-label">Active Hubs / Mechanics</div>
-                <div class="kpi-value" th:text="${stats.activeBranches + ' / ' + stats.activeMechanics}">0 / 0</div>
+                <div class="kpi-label">Active Hubs</div>
+                <div class="kpi-value" th:text="${stats.activeBranches}">0</div>
             </div>
             <div class="kpi-card accent">
                 <div class="kpi-label">Projected Revenue (₹)</div>
@@ -107,12 +107,6 @@
                         </td>
                         <td style="min-width:210px;">
                             <form th:action="@{/admin/bookings/{id}/assign(id=${b.id})}" method="post">
-                                <select name="mechanicId" class="form-control" style="padding:6px;font-size:0.82rem;margin-bottom:5px;">
-                                    <option value="">-- Mechanic --</option>
-                                    <option th:each="m : ${mechanics}" th:value="${m.id}"
-                                            th:text="${m.fullName + ' (' + (m.branch != null ? m.branch.area : 'Any') + ')'}"
-                                            th:selected="${b.assignedMechanic != null and b.assignedMechanic.id == m.id}"></option>
-                                </select>
                                 <select name="status" class="form-control" style="padding:6px;font-size:0.82rem;margin-bottom:5px;">
                                     <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.displayName}"
                                             th:selected="${b.status == s}"></option>

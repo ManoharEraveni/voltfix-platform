@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('EV Repair Rate Card')}"></head>
+<head th:replace="~{fragments/layout :: head('Vehicle Repair Rate Card')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
@@ -8,7 +8,7 @@
     <div class="container">
         <div class="section-header">
             <div>
-                <h1 class="section-title">Transparent EV Repair Charges</h1>
+                <h1 class="section-title">Transparent Vehicle Repair Charges</h1>
                 <p class="section-sub">
                     Fixed service pricing across all Hyderabad branches.
                     Doorstep visit starts at ₹<span th:text="${pricingRules.baseDoorstepFee}">149</span>
@@ -22,9 +22,9 @@
         <form method="get" th:action="@{/services}" class="card mb-3">
             <div class="form-row" style="grid-template-columns: 1fr 1fr auto; align-items: end;">
                 <div>
-                    <label class="form-label" for="vehicleType">Filter by EV Type</label>
+                    <label class="form-label" for="vehicleType">Filter by Vehicle Type</label>
                     <select id="vehicleType" name="vehicleType" class="form-control">
-                        <option value="">All EV Types</option>
+                        <option value="">All Vehicle Types</option>
                         <option th:each="vt : ${vehicleTypes}"
                                 th:value="${vt}"
                                 th:text="${vt.displayName}"
