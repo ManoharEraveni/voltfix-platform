@@ -56,9 +56,23 @@ CREATE TABLE IF NOT EXISTS users (
     active BOOLEAN NOT NULL DEFAULT TRUE,
     branch_id BIGINT NULL,
     petrol_bunk_id BIGINT NULL,
+    mechanic_location_latitude DOUBLE NULL,
+    mechanic_location_longitude DOUBLE NULL,
+    mechanic_location_updated_at DATETIME(6) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_users_branch FOREIGN KEY (branch_id) REFERENCES branches(id),
     CONSTRAINT fk_users_petrol_bunk FOREIGN KEY (petrol_bunk_id) REFERENCES petrol_bunks(id)
+);
+
+-- Public customer portal accounts (kept separate from staff and hub logins).
+CREATE TABLE IF NOT EXISTS customer_accounts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    contact VARCHAR(160) NOT NULL,
+    contact_type VARCHAR(10) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_customer_account_contact UNIQUE (contact)
 );
 
 CREATE TABLE IF NOT EXISTS fuel_emergency_requests (

@@ -140,26 +140,47 @@ public class BookingService {
                         "No booking matched that Booking Code and Mobile Number. Please verify both details."));
     }
 
-    @Transactional
-    public Booking updateCustomerTrackingLocation(String code, String phone, double latitude, double longitude) {
-        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    private static final List<BookingStatus> NON_TRACKABLE_STATUSES =
+            List.of(BookingStatus.PENDING, BookingStatus.COMPLETED, BookingStatus.CANCELLED);
+
+    private boolean isTrackingAllowed(BookingStatus status) {
+        return status != null && !NON_TRACKABLE_STATUSES.contains(status);
+    }
+
+    private void validateCoordinates(double latitude, double longitude) {
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
             throw new BusinessException("The location coordinates are invalid.");
         }
+    }
+
+    private void clearCustomerLocationFields(Booking booking) {
+        booking.setCustomerTrackingLatitude(null);
+        booking.setCustomerTrackingLongitude(null);
+        booking.setCustomerTrackingUpdatedAt(null);
+    }
+
+    @Transactional
+    public Booking updateCustomerTrackingLocation(String code, String phone, double latitude, double longitude) {
+        validateCoordinates(latitude, longitude);
         Booking booking = trackBooking(code, phone);
+        if (booking.getStatus() == BookingStatus.PENDING) {
+            throw new BusinessException("Live location sharing starts after your booking is confirmed.");
+        }
+        if (booking.getStatus() == BookingStatus.COMPLETED || booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new BusinessException("Location sharing is closed for this booking.");
+        }
         booking.setCustomerTrackingLatitude(latitude);
         booking.setCustomerTrackingLongitude(longitude);
         booking.setCustomerTrackingUpdatedAt(LocalDateTime.now());
 
         // For hub visits, geofence arrival advances the booking without requiring a manual refresh.
-        if (booking.getServiceMode() == ServiceMode.BRANCH
-                && booking.getStatus() != BookingStatus.COMPLETED
-                && booking.getStatus() != BookingStatus.CANCELLED) {
+        if (booking.getServiceMode() == ServiceMode.BRANCH) {
             double distanceKm = distanceKm(latitude, longitude,
                     booking.getBranch().getLatitude(), booking.getBranch().getLongitude());
             if (distanceKm <= 0.15) {
                 booking.setStatus(BookingStatus.IN_PROGRESS);
-            } else if (booking.getStatus() == BookingStatus.PENDING
-                    || booking.getStatus() == BookingStatus.CONFIRMED
+            } else if (booking.getStatus() == BookingStatus.CONFIRMED
                     || booking.getStatus() == BookingStatus.MECHANIC_ASSIGNED) {
                 booking.setStatus(BookingStatus.EN_ROUTE);
             }
@@ -167,7 +188,37 @@ public class BookingService {
         return bookingRepository.save(booking);
     }
 
-    private double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+    @Transactional
+    public void clearCustomerTrackingLocation(String code, String phone) {
+        Booking booking = trackBooking(code, phone);
+        clearCustomerLocationFields(booking);
+        bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public UserAccount updateMechanicLocation(UserAccount mechanic, double latitude, double longitude) {
+        if (mechanic.getRole() != Role.MECHANIC || !mechanic.isActive() || mechanic.getBranch() == null) {
+            throw new BusinessException("Only an active mechanic can share a location.");
+        }
+        validateCoordinates(latitude, longitude);
+        if (!bookingRepository.existsByAssignedMechanicIdAndStatusNotIn(
+                mechanic.getId(), NON_TRACKABLE_STATUSES)) {
+            throw new BusinessException("Location sharing is available only while you have a confirmed active assigned job.");
+        }
+        mechanic.setMechanicLocation(latitude, longitude, LocalDateTime.now());
+        return userAccountRepository.save(mechanic);
+    }
+
+    @Transactional
+    public void clearMechanicLocation(UserAccount mechanic) {
+        if (mechanic.getRole() != Role.MECHANIC) {
+            throw new BusinessException("Only a mechanic can stop location sharing.");
+        }
+        mechanic.setMechanicLocation(null, null, null);
+        userAccountRepository.save(mechanic);
+    }
+
+    public double distanceKm(double lat1, double lon1, double lat2, double lon2) {
         double earthRadiusKm = 6371.0;
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
@@ -194,8 +245,7 @@ public class BookingService {
 
     public List<Booking> getBookingsForMechanic(UserAccount mechanic) {
         if (mechanic.getRole() == Role.MECHANIC && mechanic.isActive() && mechanic.getBranch() != null) {
-            return bookingRepository.findAvailableOrAssignedToMechanic(
-                    mechanic.getBranch().getId(), mechanic.getId(), BookingStatus.COMPLETED, BookingStatus.CANCELLED);
+            return bookingRepository.findByAssignedMechanicIdOrderByCreatedAtDesc(mechanic.getId());
         }
         return List.of();
     }
@@ -207,31 +257,6 @@ public class BookingService {
                 .stream()
                 .filter(mechanic -> !busyMechanicIds.contains(mechanic.getId()))
                 .toList();
-    }
-
-    @Transactional
-    public Booking acceptBooking(Long bookingId, UserAccount mechanic) {
-        if (mechanic.getRole() != Role.MECHANIC || !mechanic.isActive() || mechanic.getBranch() == null) {
-            throw new BusinessException("Only an active mechanic assigned to a hub can accept jobs.");
-        }
-        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found."));
-        if (!booking.getBranch().getId().equals(mechanic.getBranch().getId())) {
-            throw new BusinessException("You can only accept jobs assigned to your hub.");
-        }
-        if (booking.getStatus() == BookingStatus.COMPLETED || booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new BusinessException("This booking is already closed and cannot be accepted.");
-        }
-        if (booking.getAssignedMechanic() != null) {
-            if (booking.getAssignedMechanic().getId().equals(mechanic.getId())) return booking;
-            throw new BusinessException("Another mechanic has already accepted this booking.");
-        }
-        ensureMechanicAvailable(mechanic, booking.getId());
-        booking.setAssignedMechanic(mechanic);
-        if (booking.getStatus() == BookingStatus.PENDING || booking.getStatus() == BookingStatus.CONFIRMED) {
-            booking.setStatus(BookingStatus.MECHANIC_ASSIGNED);
-        }
-        return bookingRepository.save(booking);
     }
 
     @Transactional
@@ -263,7 +288,12 @@ public class BookingService {
         if (paymentStatus != null) {
             booking.setPaymentStatus(paymentStatus);
         }
-        return bookingRepository.save(booking);
+        if (!isTrackingAllowed(booking.getStatus())) {
+            clearCustomerLocationFields(booking);
+        }
+        Booking saved = bookingRepository.save(booking);
+        clearMechanicLocationIfNoActiveJob(saved.getAssignedMechanic());
+        return saved;
     }
 
     @Transactional
@@ -277,8 +307,7 @@ public class BookingService {
             throw new BusinessException("You can only manage jobs at your assigned hub.");
         }
         if (booking.getAssignedMechanic() == null) {
-            ensureMechanicAvailable(mechanic, booking.getId());
-            booking.setAssignedMechanic(mechanic);
+            throw new BusinessException("This job must be assigned to you by a hub manager before you can update it.");
         } else if (!booking.getAssignedMechanic().getId().equals(mechanic.getId())) {
             throw new BusinessException("This job is assigned to another mechanic.");
         }
@@ -296,7 +325,21 @@ public class BookingService {
         if (req.getMechanicNotes() != null) {
             booking.setMechanicNotes(req.getMechanicNotes().trim());
         }
-        return bookingRepository.save(booking);
+        if (!isTrackingAllowed(booking.getStatus())) {
+            clearCustomerLocationFields(booking);
+        }
+        Booking saved = bookingRepository.save(booking);
+        clearMechanicLocationIfNoActiveJob(mechanic);
+        return saved;
+    }
+
+    private void clearMechanicLocationIfNoActiveJob(UserAccount mechanic) {
+        if (mechanic != null && mechanic.getRole() == Role.MECHANIC
+                && !bookingRepository.existsByAssignedMechanicIdAndStatusNotIn(
+                        mechanic.getId(), NON_TRACKABLE_STATUSES)) {
+            mechanic.setMechanicLocation(null, null, null);
+            userAccountRepository.save(mechanic);
+        }
     }
 
     private void ensureMechanicAvailable(UserAccount mechanic, Long bookingId) {

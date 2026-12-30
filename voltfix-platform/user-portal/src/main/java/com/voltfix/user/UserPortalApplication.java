@@ -11,8 +11,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootApplication(scanBasePackages = "com.voltfix", exclude = {SecurityAutoConfiguration.class})
-@EntityScan(basePackages = "com.voltfix.entity")
-@EnableJpaRepositories(basePackages = "com.voltfix.repository")
+@EntityScan(basePackages = {"com.voltfix.entity", "com.voltfix.user.entity"})
+@EnableJpaRepositories(basePackages = {"com.voltfix.repository", "com.voltfix.user.repository"})
 public class UserPortalApplication {
 
     @Bean

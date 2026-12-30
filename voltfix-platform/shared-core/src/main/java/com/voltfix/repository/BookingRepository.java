@@ -25,6 +25,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                                                Collection<BookingStatus> closedStatuses,
                                                                Long bookingId);
 
+    boolean existsByAssignedMechanicIdAndStatusNotIn(Long mechanicId, Collection<BookingStatus> closedStatuses);
+
     @Query("SELECT DISTINCT b.assignedMechanic.id FROM Booking b WHERE b.branch.id = :branchId " +
             "AND b.assignedMechanic IS NOT NULL AND b.status NOT IN (:completed, :cancelled)")
     List<Long> findBusyMechanicIdsByBranchId(@Param("branchId") Long branchId,

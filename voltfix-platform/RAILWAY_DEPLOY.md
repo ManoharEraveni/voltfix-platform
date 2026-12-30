@@ -25,7 +25,7 @@ Use the database provider's required TLS setting if its connection requires TLS.
 
 ## Initialize the database
 
-Before the first web-service deploy, connect to the MySQL service and run `database/schema-mysql.sql`. The schema must be shared by both services. The MySQL Spring profile validates the schema at startup and will fail if tables or columns are missing.
+Before the first web-service deploy, connect to the MySQL service and run `database/schema-mysql.sql`. For an existing VoltFix database, apply any pending schema migrations, including `database/07_mechanic_live_location.sql`, before deploying this version. The schema must be shared by both services. The MySQL Spring profile validates the schema at startup and will fail if tables or columns are missing.
 
 ## Portal URLs
 

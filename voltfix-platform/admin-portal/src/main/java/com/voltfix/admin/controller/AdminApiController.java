@@ -161,11 +161,26 @@ public class AdminApiController {
     }
 
     @GetMapping("/mechanic/jobs")
-    public List<BookingView> mechanicJobs(Authentication auth) { return views(bookingService.getBookingsForMechanic(currentUser(auth))); }
+    public List<BookingView> mechanicJobs(Authentication auth) {
+        UserAccount mechanic = currentUser(auth);
+        return bookingService.getBookingsForMechanic(mechanic).stream()
+                .map(booking -> BookingView.forMechanic(booking, mechanic.getId()))
+                .toList();
+    }
 
-    @PostMapping("/mechanic/jobs/{id}/accept")
-    public BookingView acceptMechanicJob(Authentication auth, @PathVariable Long id) {
-        return BookingView.from(bookingService.acceptBooking(id, currentUser(auth)));
+    @PutMapping("/mechanic/location")
+    public Map<String, Object> updateMechanicLocation(Authentication auth, @RequestBody LocationRequest request) {
+        UserAccount mechanic = bookingService.updateMechanicLocation(
+                currentUser(auth), request.latitude(), request.longitude());
+        return Map.of("latitude", mechanic.getMechanicLocationLatitude(),
+                "longitude", mechanic.getMechanicLocationLongitude(),
+                "updatedAt", mechanic.getMechanicLocationUpdatedAt());
+    }
+
+    @DeleteMapping("/mechanic/location")
+    public Map<String, Boolean> stopMechanicLocation(Authentication auth) {
+        bookingService.clearMechanicLocation(currentUser(auth));
+        return Map.of("sharing", false);
     }
 
     @PutMapping("/mechanic/jobs/{id}")
@@ -192,6 +207,7 @@ public class AdminApiController {
     public record DashboardView(DashboardStatsDto stats, List<BookingView> bookings, List<Branch> branches, List<StaffView> mechanics) {}
     public record HubView(Branch branch, StaffView manager) {}
     public record AssignmentRequest(Long mechanicId, BookingStatus status, PaymentStatus paymentStatus) {}
+    public record LocationRequest(double latitude, double longitude) {}
     public record OfferingRequest(Long serviceId, BigDecimal customPrice, boolean available) {}
     public record PasswordRequest(String newPassword) {}
     public record StaffView(Long id, String fullName, String email, String phone, Role role, String specialization,
@@ -208,14 +224,31 @@ public class AdminApiController {
                               String mechanicNotes, LocalDateTime createdAt, Double customerLatitude, Double customerLongitude,
                               LocalDateTime locationUpdatedAt, Double serviceLatitude, Double serviceLongitude,
                               Double branchLatitude, Double branchLongitude) {
-        static BookingView from(Booking b) { return new BookingView(b.getId(), b.getBookingCode(), b.getCustomerName(), b.getCustomerPhone(), b.getCustomerEmail(),
+        static BookingView from(Booking b) { return create(b, false); }
+        static BookingView forMechanic(Booking b, Long mechanicId) {
+            boolean assignedToThisMechanic = b.getAssignedMechanic() != null
+                    && b.getAssignedMechanic().getId().equals(mechanicId);
+            boolean customerLocationIsFresh = b.getCustomerTrackingLatitude() != null
+                    && b.getCustomerTrackingLongitude() != null
+                    && b.getCustomerTrackingUpdatedAt() != null
+                    && b.getCustomerTrackingUpdatedAt().isAfter(LocalDateTime.now().minusSeconds(90))
+                    && b.getStatus() != BookingStatus.PENDING
+                    && b.getStatus() != BookingStatus.COMPLETED
+                    && b.getStatus() != BookingStatus.CANCELLED;
+            return create(b, assignedToThisMechanic, assignedToThisMechanic && customerLocationIsFresh);
+        }
+        private static BookingView create(Booking b, boolean includeCustomerLocation) { return create(b, includeCustomerLocation, includeCustomerLocation); }
+        private static BookingView create(Booking b, boolean includeCustomerLocation, boolean includeCustomerLiveLocation) { return new BookingView(b.getId(), b.getBookingCode(), b.getCustomerName(), b.getCustomerPhone(), b.getCustomerEmail(),
                 b.getVehicleType(), b.getVehicleBrandModel(), b.getRegistrationNumber(), b.getServiceMode(), b.getUrgencyLevel(), b.getAreaName(), b.getAddressLine(),
                 b.getIssueNotes(), b.getDistanceKm(), b.getPreferredDate(), b.getPreferredSlot(), b.getServiceSubtotal(), b.getTotalAmount(), b.getExtraPartsCharge(),
                 b.getStatus(), b.getPaymentStatus(), b.getBranch().getId(), b.getBranch().getName(),
                 b.getAssignedMechanic() == null ? null : b.getAssignedMechanic().getId(),
                 b.getAssignedMechanic() == null ? null : b.getAssignedMechanic().getFullName(), b.getMechanicNotes(), b.getCreatedAt(),
-                b.getCustomerTrackingLatitude(), b.getCustomerTrackingLongitude(), b.getCustomerTrackingUpdatedAt(),
-                b.getLatitude(), b.getLongitude(),
+                includeCustomerLiveLocation ? b.getCustomerTrackingLatitude() : null,
+                includeCustomerLiveLocation ? b.getCustomerTrackingLongitude() : null,
+                includeCustomerLiveLocation ? b.getCustomerTrackingUpdatedAt() : null,
+                includeCustomerLocation ? b.getLatitude() : null,
+                includeCustomerLocation ? b.getLongitude() : null,
                 b.getBranch().getLatitude(), b.getBranch().getLongitude()); }
     }
 }

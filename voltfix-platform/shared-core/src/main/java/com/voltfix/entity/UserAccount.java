@@ -47,6 +47,15 @@ public class UserAccount {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "mechanic_location_latitude")
+    private Double mechanicLocationLatitude;
+
+    @Column(name = "mechanic_location_longitude")
+    private Double mechanicLocationLongitude;
+
+    @Column(name = "mechanic_location_updated_at")
+    private LocalDateTime mechanicLocationUpdatedAt;
+
     public UserAccount() {
     }
 
@@ -102,4 +111,13 @@ public class UserAccount {
     public void setPetrolBunk(PetrolBunk petrolBunk) { this.petrolBunk = petrolBunk; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public Double getMechanicLocationLatitude() { return mechanicLocationLatitude; }
+    public Double getMechanicLocationLongitude() { return mechanicLocationLongitude; }
+    public LocalDateTime getMechanicLocationUpdatedAt() { return mechanicLocationUpdatedAt; }
+    public void setMechanicLocation(Double latitude, Double longitude, LocalDateTime updatedAt) {
+        this.mechanicLocationLatitude = latitude;
+        this.mechanicLocationLongitude = longitude;
+        this.mechanicLocationUpdatedAt = updatedAt;
+    }
 }

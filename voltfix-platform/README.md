@@ -44,7 +44,7 @@ Hub managers can add active catalog services, create hub-specific services, remo
 
 The customer home page also has **Emergency petrol**. Requests go to the nearest registered petrol bunk; a bunk member accepts the request, calls the customer, opens the delivery address in Maps, and updates delivery status. Admins register bunk locations and member logins under **Petrol partners**. Emergency delivery is unavailable until a partner is registered.
 
-For an existing MySQL database, apply `database/05_hub_service_catalog.sql` and `database/06_petrol_bunk_emergency.sql` once before starting with the MySQL profile. Fresh databases get these tables and fields from the schema scripts.
+For an existing MySQL database, apply `database/05_hub_service_catalog.sql`, `database/06_petrol_bunk_emergency.sql`, and `database/07_mechanic_live_location.sql` once before starting with the MySQL profile. Fresh databases get these tables and fields from `database/schema-mysql.sql`.
 
 ## How to Run Both Portals (Windows)
 
@@ -114,8 +114,15 @@ The demo seed passwords below are for local H2 only. Existing seeded accounts ar
 
 > When Super Admin creates a **new hub** at `http://localhost:8081/admin/hubs`, the form automatically creates that new hub's **own dedicated login account** too!
 
----
+## Customer accounts and JWT login
 
+Customers can create an account or log in from **Account** in the customer portal at `http://localhost:8080/#/account`. Sign-up asks for a name, email address or Indian mobile number, and password. No OTP or SMS provider is required. Signing in is required to place a repair booking; hub browsing and booking tracking remain available without a customer account.
+
+Passwords are stored as BCrypt hashes. Successful registration and login return an HS256 signed JWT access token that expires after 12 hours; the browser keeps it for the current tab and sends it with authenticated booking requests. Set `VOLTFIX_JWT_SECRET` to a private value at least 32 bytes long before deployment. The local development default is not intended for a public deployment.
+
+Existing MySQL installations should apply `database/08_customer_accounts.sql` before starting the updated user portal. Fresh installations get this table from `database/schema-mysql.sql`.
+
+---
 ## Inspecting the Database
 The H2 web console is disabled. Use an H2 client against the local `data/voltfixdb` database or a MySQL client for the MySQL profile.
 
@@ -123,4 +130,4 @@ The H2 web console is disabled. Use an H2 client against the local `data/voltfix
 
 On the customer portal, choose **Use my location** to rank compatible hubs from the browser's current GPS position. Booking tracking is available with the booking code and the mobile number used for the booking. The customer can opt in to **Share live location**; while the tracking page stays open, the browser sends an update every second and the customer and hub dashboards refresh live. Google Maps links show the route to the selected hub.
 
-Location access requires the customer's permission and a secure browser context (HTTPS, or `localhost`). For hub-service bookings, the status advances to **EN_ROUTE** while the customer is outside a 150 m hub radius and to **IN_PROGRESS** on arrival. For doorstep bookings, hub staff and mechanics continue to control the repair status. Apply `database/04_customer_location_tracking.sql` to an existing MySQL database before starting with the MySQL profile; new installs also get these columns from the schema scripts.
+Location access requires the customer's permission and a secure browser context (HTTPS, or `localhost`). Customers can share their location with the mechanic assigned to their booking; the customer and mechanic locations refresh every 30 seconds while sharing is on. Only that assigned mechanic receives the customer's live coordinates. The customer can view the assigned mechanic's fresh location in the booking tracker. For hub-service bookings, the status advances to **EN_ROUTE** while the customer is outside a 150 m hub radius and to **IN_PROGRESS** on arrival. For doorstep bookings, hub staff and mechanics continue to control the repair status. Apply `database/04_customer_location_tracking.sql` and `database/07_mechanic_live_location.sql` to existing MySQL databases before starting with the MySQL profile; new installs also get these columns from the schema scripts.
