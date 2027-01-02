@@ -28,13 +28,11 @@ The admin portal supports one-time password reset links for staff logins and an 
 
 Before deploying this feature, run `database/migrations/20270102_password_reset_tokens.sql` in the TiDB SQL Editor. The production Hibernate profile validates the schema and will not create this table automatically.
 
-Add these environment variables manually to the `voltfix-admin` service in Render. Render only prompts for Blueprint `sync: false` values during initial Blueprint creation, so new secret values must be added to existing services in the Dashboard.
+Password reset mail uses Resend's HTTPS API, because Render Free services block SMTP ports. Create a Resend account and a sending API key, then add these variables manually to the `voltfix-admin` service in Render. Render only prompts for Blueprint `sync: false` values during initial Blueprint creation, so new secret values must be added to existing services in the Dashboard.
 
-- `MAIL_ENABLED=true`
-- `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` for your SMTP provider
-- `MAIL_FROM` as an address authorized by that provider
+- `RESEND_API_KEY` as a secret
 - `ADMIN_RECOVERY_EMAIL` as an inbox you control; the initial admin login uses a VoltFix example-domain address
 
-The Blueprint supplies `MAIL_PORT=587`, enables SMTP authentication and STARTTLS, and sets `PASSWORD_RESET_BASE_URL` to the admin service URL.
+The default sender is `VoltFix <onboarding@resend.dev>`. Resend's free plan allows up to 3,000 transactional emails per month and 100 per day. The `onboarding@resend.dev` sender can send only to the email address on your Resend account; verify a domain in Resend to send reset links to other addresses. The Blueprint sets `PASSWORD_RESET_BASE_URL` to the admin service URL.
 
-Keep SMTP credentials and recovery addresses in Render, not in Git or chat.
+Keep the Resend API key and recovery address in Render, not in Git or chat.
