@@ -41,7 +41,7 @@ public class AdminSecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/index.html", "/assets/**", "/css/**", "/js/**", "/api/v1/csrf", "/api/v1/session",
-                                "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
+                                "/api/v1/auth/password/recover").permitAll()
                         .requestMatchers("/api/v1/admin/mechanics", "/api/v1/admin/mechanics/**").denyAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/hub/**").hasAnyRole("HUB_MANAGER", "ADMIN")

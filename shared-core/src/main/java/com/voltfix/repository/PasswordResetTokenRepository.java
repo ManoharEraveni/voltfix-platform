@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
+    boolean existsByTokenHashAndAccountTypeAndAccountId(String tokenHash, String accountType, Long accountId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
     Optional<PasswordResetToken> findByTokenHashAndAccountTypeAndUsedAtIsNullAndExpiresAtAfter(

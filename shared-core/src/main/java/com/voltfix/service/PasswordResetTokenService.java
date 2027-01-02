@@ -17,6 +17,7 @@ import java.util.Optional;
 public class PasswordResetTokenService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String STAFF = "STAFF";
+    private static final String ADMIN_RECOVERY = "ADMIN_RECOVERY";
     private final PasswordResetTokenRepository tokens;
 
     public PasswordResetTokenService(PasswordResetTokenRepository tokens) {
@@ -43,6 +44,22 @@ public class PasswordResetTokenService {
                 hash(rawToken), STAFF, LocalDateTime.now());
         token.ifPresent(value -> value.setUsedAt(LocalDateTime.now()));
         return token;
+    }
+
+    @Transactional
+    public boolean consumeAdminRecoveryCode(String suppliedCode, String configuredCode, Long adminAccountId) {
+        if (suppliedCode == null || configuredCode == null || configuredCode.isBlank()
+                || suppliedCode.length() > 256 || adminAccountId == null) return false;
+        boolean matches = MessageDigest.isEqual(
+                suppliedCode.getBytes(StandardCharsets.UTF_8), configuredCode.getBytes(StandardCharsets.UTF_8));
+        if (!matches) return false;
+        String codeHash = hash(configuredCode);
+        if (tokens.existsByTokenHashAndAccountTypeAndAccountId(codeHash, ADMIN_RECOVERY, adminAccountId)) return false;
+        LocalDateTime now = LocalDateTime.now();
+        PasswordResetToken usedCode = new PasswordResetToken(codeHash, ADMIN_RECOVERY, adminAccountId, now.plusYears(100));
+        usedCode.setUsedAt(now);
+        tokens.saveAndFlush(usedCode);
+        return true;
     }
 
     private String hash(String token) {

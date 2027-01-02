@@ -1,6 +1,5 @@
 package com.voltfix.admin.service;
 
-import com.voltfix.entity.PasswordResetToken;
 import com.voltfix.entity.Role;
 import com.voltfix.entity.UserAccount;
 import com.voltfix.repository.UserAccountRepository;
@@ -10,64 +9,35 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 @Service
 public class StaffPasswordService {
     private final UserAccountRepository users;
     private final PasswordResetTokenService resetTokens;
     private final PasswordEncoder passwordEncoder;
-    private final ResendEmailSender emailSender;
-    private final String portalBaseUrl;
-    private final String adminRecoveryEmail;
+    private final String adminRecoveryCode;
 
     public StaffPasswordService(UserAccountRepository users,
                                 PasswordResetTokenService resetTokens,
                                 PasswordEncoder passwordEncoder,
-                                ResendEmailSender emailSender,
-                                @Value("${voltfix.password-reset.base-url:http://localhost:8081}") String portalBaseUrl,
-                                @Value("${voltfix.password-reset.admin-email:}") String adminRecoveryEmail) {
+                                @Value("${ADMIN_RECOVERY_CODE:}") String adminRecoveryCode) {
         this.users = users;
         this.resetTokens = resetTokens;
         this.passwordEncoder = passwordEncoder;
-        this.emailSender = emailSender;
-        this.portalBaseUrl = portalBaseUrl;
-        this.adminRecoveryEmail = adminRecoveryEmail;
+        this.adminRecoveryCode = adminRecoveryCode;
     }
 
     @Transactional
-    public void requestReset(String rawEmail) {
-        if (!emailSender.isConfigured())
-            throw new IllegalStateException("Password reset email is not configured yet.");
-
-        String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
-        if (email.isBlank() || email.length() > 120) return;
-        UserAccount user = users.findByEmailIgnoreCase(email).filter(UserAccount::isActive).orElse(null);
-        if (user == null) return;
-
-        String recipient = user.getRole() == Role.ADMIN && adminRecoveryEmail != null && !adminRecoveryEmail.isBlank()
-                ? adminRecoveryEmail.trim() : user.getEmail();
-        String token = resetTokens.issueStaffToken(user.getId()).orElse(null);
-        if (token == null) return;
-        String link = portalBaseUrl.replaceAll("/+$", "") + "/#/reset-password?token="
-                + URLEncoder.encode(token, StandardCharsets.UTF_8);
-        emailSender.send(recipient, "Reset your VoltFix password", "A password reset was requested for your VoltFix account.\n\n"
-                + "Use this one-time link within 15 minutes:\n" + link + "\n\n"
-                + "If you did not request this, you can ignore this email.");
-    }
-
-    @Transactional
-    public void resetPassword(String rawToken, String newPassword) {
+    public void recoverAdminPassword(String recoveryCode, String newPassword) {
         validateNewPassword(newPassword);
-        PasswordResetToken token = resetTokens.consumeStaffToken(rawToken)
-                .orElseThrow(() -> new IllegalArgumentException("This reset link is invalid or expired. Request a new one."));
-        UserAccount user = users.findById(token.getAccountId())
+        UserAccount admin = users.findByRoleOrderByFullNameAsc(Role.ADMIN).stream()
                 .filter(UserAccount::isActive)
-                .orElseThrow(() -> new IllegalArgumentException("This reset link is invalid or expired. Request a new one."));
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
-        users.save(user);
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No active administrator account is available."));
+        if (!resetTokens.consumeAdminRecoveryCode(recoveryCode, adminRecoveryCode, admin.getId()))
+            throw new IllegalArgumentException("The recovery code is incorrect or has already been used.");
+        admin.setPasswordHash(passwordEncoder.encode(newPassword));
+        users.save(admin);
     }
 
     @Transactional

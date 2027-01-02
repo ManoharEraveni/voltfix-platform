@@ -22,17 +22,10 @@ After `voltfix-user` is live, copy its public HTTPS URL. In `voltfix-admin` sett
 - The current MySQL requirement means database hosting may have a separate cost. The Blueprint does not create or select a database plan.
 - Do not put production database credentials in Git.
 
-## Staff password recovery
+## Admin password recovery
 
-The admin portal supports one-time password reset links for staff logins and an authenticated **Change password** screen. Reset links expire after 15 minutes. Email delivery must be configured before the forgot-password form can send links.
+The admin login has a **Forgot admin password?** option that uses a one-time recovery code. No email service is needed. To configure it, open the `voltfix-admin-ec59` service in Render, select **Environment**, choose **Add Environment Variable**, and add `ADMIN_RECOVERY_CODE` with a long random value (at least 32 characters). Save changes and let Render redeploy. Keep the code private and do not put it in Git or chat.
 
-Before deploying this feature, run `database/migrations/20270102_password_reset_tokens.sql` in the TiDB SQL Editor. The production Hibernate profile validates the schema and will not create this table automatically.
+The code can reset the admin password once. After using it, replace the value of `ADMIN_RECOVERY_CODE` in Render with a new random code and save so you have a recovery code ready for the next time. The new admin password must be at least 12 characters. Other staff accounts can change their password after signing in.
 
-Password reset mail uses Resend's HTTPS API, because Render Free services block SMTP ports. Create a Resend account and a sending API key, then add these variables manually to the `voltfix-admin` service in Render. Render only prompts for Blueprint `sync: false` values during initial Blueprint creation, so new secret values must be added to existing services in the Dashboard.
-
-- `RESEND_API_KEY` as a secret
-- `ADMIN_RECOVERY_EMAIL` as an inbox you control; the initial admin login uses a VoltFix example-domain address
-
-The default sender is `VoltFix <onboarding@resend.dev>`. Resend's free plan allows up to 3,000 transactional emails per month and 100 per day. The `onboarding@resend.dev` sender can send only to the email address on your Resend account; verify a domain in Resend to send reset links to other addresses. The Blueprint sets `PASSWORD_RESET_BASE_URL` to the admin service URL.
-
-Keep the Resend API key and recovery address in Render, not in Git or chat.
+Before deploying, run `database/migrations/20270102_password_reset_tokens.sql` in the TiDB SQL Editor. The app stores only a hash of a used recovery code in this table to prevent reuse.
