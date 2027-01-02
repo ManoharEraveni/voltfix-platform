@@ -49,6 +49,14 @@ services:
     envVars:
       - key: PORTAL
         value: admin
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_SMTP_AUTH
+        value: "true"
+      - key: MAIL_SMTP_STARTTLS
+        value: "true"
+      - key: PASSWORD_RESET_BASE_URL
+        value: https://voltfix-admin-ec59.onrender.com
       - key: DB_HOST
         sync: false
       - key: DB_PORT

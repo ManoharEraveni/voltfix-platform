@@ -12,7 +12,32 @@ const TYPES = ['EV_SCOOTER','EV_BIKE','EV_AUTO','EV_CAR',...['PETROL','DIESEL','
 const json = value => JSON.stringify(value);
 function getRoute(){return (location.hash.slice(2).split('?')[0]||'dashboard');}
 
-function Login(){const[csrf,setCsrf]=React.useState(null);React.useEffect(()=>{api('/api/v1/csrf').then(setCsrf).catch(()=>{});},[]);return <div className="login-wrap"><form className="login-card" method="post" action="/login"><span className="eyebrow">VoltFix operations</span><h1>Welcome back.</h1><p className="muted">Sign in to manage your hub and repair bookings.</p>{new URLSearchParams(location.search).has('error')&&<Notice>Invalid email or password.</Notice>}<Field label="Email"><input name="email" type="email" autoComplete="username" required/></Field><Field label="Password"><input name="password" type="password" autoComplete="current-password" required/></Field>{csrf&&<input name={csrf.parameterName} type="hidden" value={csrf.token}/>}<button className="button button-dark" style={{width:'100%'}} disabled={!csrf}>Sign in â†—</button></form></div>;}
+function Login(){
+  const[csrf,setCsrf]=React.useState(null),[mode,setMode]=React.useState('login'),[email,setEmail]=React.useState(''),[busy,setBusy]=React.useState(false),[message,setMessage]=React.useState(''),[error,setError]=React.useState('');
+  React.useEffect(()=>{api('/api/v1/csrf').then(setCsrf).catch(()=>{});},[]);
+  async function requestReset(e){e.preventDefault();setBusy(true);setMessage('');setError('');try{const result=await api('/api/v1/auth/password/forgot',{method:'POST',body:json({email}),headers:csrf?{[csrf.headerName]:csrf.token}:{}});setMessage(result.message);}catch(err){setError(err.message);}finally{setBusy(false);}}
+  return <div className="login-wrap"><form className="login-card" onSubmit={mode==='forgot'?requestReset:undefined} method={mode==='login'?'post':undefined} action={mode==='login'?'/login':undefined}>
+    <span className="eyebrow">VoltFix operations</span><h1>{mode==='forgot'?'Reset your password.':'Welcome back.'}</h1>
+    <p className="muted">{mode==='forgot'?'Enter your account email and we’ll send a one-time reset link.':'Sign in to manage your hub and repair bookings.'}</p>
+    {new URLSearchParams(location.search).has('error')&&mode==='login'&&<Notice>Invalid email or password.</Notice>}
+    {new URLSearchParams(location.search).has('passwordChanged')&&mode==='login'&&<Notice tone="success">Password changed. Sign in with your new password.</Notice>}
+    <Notice>{error}</Notice><Notice tone="success">{message}</Notice>
+    {mode==='login'?<><Field label="Email"><input name="email" type="email" autoComplete="username" required/></Field><Field label="Password"><input name="password" type="password" autoComplete="current-password" required/></Field>{csrf&&<input name={csrf.parameterName} type="hidden" value={csrf.token}/>}<button className="button button-dark" style={{width:'100%'}} disabled={!csrf}>Sign in â†—</button><button type="button" className="button button-light" style={{width:'100%',marginTop:10}} onClick={()=>{setMode('forgot');setError('');setMessage('');}}>Forgot password?</button></>:<><Field label="Account email"><input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></Field><button className="button button-dark" style={{width:'100%'}} disabled={busy||!csrf}>{busy?'Sending…':'Send reset link'}</button><button type="button" className="button button-light" style={{width:'100%',marginTop:10}} onClick={()=>{setMode('login');setError('');setMessage('');}}>Back to sign in</button></>}
+  </form></div>;
+}
+
+function ResetPassword({token}){
+  const[csrf,setCsrf]=React.useState(null),[password,setPassword]=React.useState(''),[confirm,setConfirm]=React.useState(''),[busy,setBusy]=React.useState(false),[message,setMessage]=React.useState(''),[error,setError]=React.useState('');
+  React.useEffect(()=>{api('/api/v1/csrf').then(setCsrf).catch(()=>{});},[]);
+  async function submit(e){e.preventDefault();setError('');setMessage('');if(password!==confirm){setError('The passwords do not match.');return;}setBusy(true);try{const result=await api('/api/v1/auth/password/reset',{method:'POST',body:json({token,newPassword:password}),headers:csrf?{[csrf.headerName]:csrf.token}:{}});setMessage(result.message);}catch(err){setError(err.message);}finally{setBusy(false);}}
+  return <div className="login-wrap"><form className="login-card" onSubmit={submit}><span className="eyebrow">VoltFix operations</span><h1>Choose a new password.</h1><p className="muted">Use at least 12 characters. This reset link can only be used once.</p><Notice>{error}</Notice><Notice tone="success">{message}</Notice>{message?<a className="button button-dark" href="/login">Back to sign in</a>:<><Field label="New password"><input type="password" autoComplete="new-password" minLength={12} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} required/></Field><Field label="Confirm new password"><input type="password" autoComplete="new-password" minLength={12} maxLength={72} value={confirm} onChange={e=>setConfirm(e.target.value)} required/></Field><button className="button button-dark" disabled={busy||!csrf}>{busy?'Saving…':'Change password'}</button></>}</form></div>;
+}
+
+function ChangePassword({request}){
+  const[current,setCurrent]=React.useState(''),[password,setPassword]=React.useState(''),[confirm,setConfirm]=React.useState(''),[busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+  async function submit(e){e.preventDefault();setError('');if(password!==confirm){setError('The passwords do not match.');return;}setBusy(true);try{await request('/api/v1/auth/password/change',{method:'POST',body:json({currentPassword:current,newPassword:password})});location.href='/login?passwordChanged=true';}catch(err){setError(err.message);setBusy(false);}}
+  return <section className="panel" style={{maxWidth:560}}><h2>Change password</h2><p className="muted">Choose a new password with at least 12 characters. You’ll need to sign in again after saving.</p><Notice>{error}</Notice><form onSubmit={submit}><Field label="Current password"><input type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} required/></Field><Field label="New password"><input type="password" autoComplete="new-password" minLength={12} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} required/></Field><Field label="Confirm new password"><input type="password" autoComplete="new-password" minLength={12} maxLength={72} value={confirm} onChange={e=>setConfirm(e.target.value)} required/></Field><button className="button button-dark" disabled={busy}>{busy?'Saving…':'Change password'}</button></form></section>;
+}
 
 function App() {
   const [session,setSession]=React.useState(null),[csrf,setCsrf]=React.useState(null),[route,setRoute]=React.useState(getRoute()),[error,setError]=React.useState(''),[success,setSuccess]=React.useState('');
@@ -21,7 +46,7 @@ function App() {
   React.useEffect(()=>{if(session?.authenticated&&session.role==='MECHANIC'&&route==='dashboard')go('mechanic');if(session?.authenticated&&session.role==='PETROL_BUNK_MEMBER'&&route==='dashboard')go('petrol-jobs')},[session,route]);
   const request=React.useCallback((path,options={})=>{const method=(options.method||'GET').toUpperCase();const headers={...options.headers};if(!['GET','HEAD','OPTIONS'].includes(method)&&csrf)headers[csrf.headerName]=csrf.token;return api(path,{...options,headers});},[csrf]);
   if(!session)return <div className="loading"><span className="spinner"/>Checking session...</div>;
-  if(!session.authenticated)return <Login/>;
+  if(!session.authenticated){const token=new URLSearchParams(location.hash.split('?')[1]||'').get('token');return route==='reset-password'?<ResetPassword token={token}/>:<Login/>;}
   const admin=session.role==='ADMIN',hubRoot=admin?'/api/v1/admin':'/api/v1/hub';
   const adminOnly=['hubs','admin-services','admin-mechanics','petrol-bunks'].includes(route);
   if((adminOnly&&!admin)||(route==='admin-mechanics'&&admin))go('dashboard');
@@ -33,6 +58,7 @@ function App() {
   return <Layout admin bottomNav={bottomNav}><div className="admin-workspace">
     <nav className="admin-taskbar" aria-label="Portal navigation">
       <div className="admin-taskbar-links">{nav.map(([key,label])=><a className={route===key?'active':''} href={`#/${key}`} key={key}>{label}</a>)}</div>
+      <a className="customer-dashboard-link" href="#/change-password">Change password</a>
       {admin&&<a className="customer-dashboard-link" href={import.meta.env.VITE_CUSTOMER_PORTAL_URL||'/'} target="_blank" rel="noreferrer">Customer dashboard</a>}
       <form className="admin-taskbar-logout" action="/logout" method="post">{csrf&&<input type="hidden" name="_csrf" value={csrf.token}/>}<button className="button button-light">Sign out</button></form>
     </nav>
@@ -52,6 +78,7 @@ function App() {
       {route==='mechanics'&&session.role==='HUB_MANAGER'&&<Mechanics request={request} run={run} branchId={session.branchId}/>}
       {route.startsWith('hub-services-')&&<HubServices id={route.slice('hub-services-'.length)} root={hubRoot} request={request} run={run}/>}
       {route==='mechanic'&&<MechanicJobs request={request} run={run}/>}
+      {route==='change-password'&&<ChangePassword request={request}/>}
     </main>
   </div></Layout>;
 }function go(route){location.hash=`#/${route}`;}

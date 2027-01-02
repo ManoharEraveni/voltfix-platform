@@ -40,7 +40,8 @@ public class AdminSecurityConfig {
     public SecurityFilterChain adminSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/index.html", "/assets/**", "/css/**", "/js/**", "/api/v1/csrf", "/api/v1/session").permitAll()
+                        .requestMatchers("/login", "/index.html", "/assets/**", "/css/**", "/js/**", "/api/v1/csrf", "/api/v1/session",
+                                "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
                         .requestMatchers("/api/v1/admin/mechanics", "/api/v1/admin/mechanics/**").denyAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/hub/**").hasAnyRole("HUB_MANAGER", "ADMIN")

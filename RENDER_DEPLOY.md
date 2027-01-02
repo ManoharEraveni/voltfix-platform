@@ -21,3 +21,20 @@ After `voltfix-user` is live, copy its public HTTPS URL. In `voltfix-admin` sett
 - Free web services can spin down when idle, so their first request after inactivity may take longer.
 - The current MySQL requirement means database hosting may have a separate cost. The Blueprint does not create or select a database plan.
 - Do not put production database credentials in Git.
+
+## Staff password recovery
+
+The admin portal supports one-time password reset links for staff logins and an authenticated **Change password** screen. Reset links expire after 15 minutes. Email delivery must be configured before the forgot-password form can send links.
+
+Before deploying this feature, run `database/migrations/20270102_password_reset_tokens.sql` in the TiDB SQL Editor. The production Hibernate profile validates the schema and will not create this table automatically.
+
+Add these environment variables manually to the `voltfix-admin` service in Render. Render only prompts for Blueprint `sync: false` values during initial Blueprint creation, so new secret values must be added to existing services in the Dashboard.
+
+- `MAIL_ENABLED=true`
+- `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` for your SMTP provider
+- `MAIL_FROM` as an address authorized by that provider
+- `ADMIN_RECOVERY_EMAIL` as an inbox you control; the initial admin login uses a VoltFix example-domain address
+
+The Blueprint supplies `MAIL_PORT=587`, enables SMTP authentication and STARTTLS, and sets `PASSWORD_RESET_BASE_URL` to the admin service URL.
+
+Keep SMTP credentials and recovery addresses in Render, not in Git or chat.
