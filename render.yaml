@@ -1,0 +1,64 @@
+envVarGroups:
+  - name: voltfix-shared-production
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: mysql
+      - key: VOLTFIX_JWT_SECRET
+        generateValue: true
+      - key: ADMIN_SEED_PASSWORD
+        generateValue: true
+      - key: HUB_SEED_PASSWORD
+        generateValue: true
+      - key: MECHANIC_SEED_PASSWORD
+        generateValue: true
+
+services:
+  - type: web
+    name: voltfix-user
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: PORTAL
+        value: user
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_MODE
+        sync: false
+      - fromGroup: voltfix-shared-production
+
+  - type: web
+    name: voltfix-admin
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: PORTAL
+        value: admin
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_MODE
+        sync: false
+      - fromGroup: voltfix-shared-production

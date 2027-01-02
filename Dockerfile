@@ -3,8 +3,8 @@ WORKDIR /workspace/react-frontend
 COPY react-frontend/package*.json ./
 RUN npm ci
 COPY react-frontend/ ./
-# Railway injects service variables during Docker builds only when declared
-# as build arguments. This value is public and is compiled into the admin UI.
+# Render passes matching service variables to Docker builds as build arguments.
+# This public value is compiled into the admin UI.
 ARG VITE_CUSTOMER_PORTAL_URL
 ENV VITE_CUSTOMER_PORTAL_URL=${VITE_CUSTOMER_PORTAL_URL}
 RUN npm run build
