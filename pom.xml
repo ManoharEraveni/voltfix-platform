@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.voltfix</groupId>
+    <artifactId>voltfix-platform</artifactId>
+    <version>2.0.0</version>
+    <packaging>pom</packaging>
+    <name>VoltFix Hyderabad Platform</name>
+    <description>Multi-Portal EV Repair Platform: Shared Core + Admin/Hub Portal (8081) + User Portal (8080)</description>
+
+    <modules>
+        <module>shared-core</module>
+        <module>admin-portal</module>
+        <module>user-portal</module>
+    </modules>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.voltfix</groupId>
+                <artifactId>shared-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Booking Confirmed')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<section class="section">
+    <div class="container" style="max-width:860px;">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="card card-elevated">
+            <div class="flex justify-between">
+                <div>
+                    <span class="badge badge-success">✓ Booking Confirmed</span>
+                    <h1 class="section-title mt-1" th:text="${booking.bookingCode}">VF-HYD-2026-1001</h1>
+                    <p class="small muted">Save this booking code along with your mobile number to track your mechanic.</p>
+                </div>
+                <span class="badge"
+                      th:classappend="'badge-' + ${booking.status.badgeType}"
+                      th:text="${booking.status.displayName}">Pending</span>
+            </div>
+
+            <div class="grid-2 mt-3">
+                <div class="card" style="background:#f8fafc;">
+                    <h4 style="font-size:0.9rem;color:var(--text-muted);">ASSIGNED HYDERABAD BRANCH</h4>
+                    <h3 class="mt-1" th:text="${booking.branch.name}">Branch</h3>
+                    <p class="small muted mt-1" th:text="${booking.branch.address}">Address</p>
+                    <p class="small mt-2">Distance: <strong th:text="${booking.distanceKm} + ' km'"></strong></p>
+                    <p class="small">Branch Phone: <a th:href="'tel:' + ${booking.branch.phone}" th:text="${booking.branch.phone}"></a></p>
+                    <a th:href="'https://wa.me/' + ${booking.branch.whatsappNumber} + '?text=Hi%2C%20my%20booking%20ID%20is%20' + ${booking.bookingCode}"
+                       target="_blank" class="btn btn-whatsapp btn-sm mt-2">Chat on WhatsApp</a>
+                </div>
+                <div class="card" style="background:#f8fafc;">
+                    <h4 style="font-size:0.9rem;color:var(--text-muted);">SCHEDULE & VEHICLE</h4>
+                    <p class="small mt-2"><strong>Customer:</strong> <span th:text="${booking.customerName}"></span> (<span th:text="${booking.customerPhone}"></span>)</p>
+                    <p class="small"><strong>Vehicle:</strong> <span th:text="${booking.vehicleBrandModel}"></span> (<span th:text="${booking.vehicleType.displayName}"></span>)</p>
+                    <p class="small"><strong>Mode:</strong> <span th:text="${booking.serviceMode.displayName}"></span></p>
+                    <p class="small"><strong>Slot:</strong> <span th:text="${booking.preferredDate} + ' • ' + ${booking.preferredSlot}"></span></p>
+                    <p class="small"><strong>Area:</strong> <span th:text="${booking.addressLine + ', ' + booking.areaName}"></span></p>
+                </div>
+            </div>
+
+            <div class="table-wrap mt-3">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Repair Service</th>
+                        <th>Warranty</th>
+                        <th style="text-align:right;">Price</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${booking.items}">
+                        <td th:text="${item.serviceName}">Service</td>
+                        <td th:text="${item.warrantyDays + ' days'}">30 days</td>
+                        <td style="text-align:right;" th:text="'₹' + ${#numbers.formatDecimal(item.unitPrice, 0, 2)}">₹299.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="muted">Doorstep Visit Charge</td>
+                        <td style="text-align:right;" th:text="'₹' + ${#numbers.formatDecimal(booking.doorstepCharge, 0, 2)}">₹149.00</td>
+                    </tr>
+                    <tr th:if="${booking.expressCharge.doubleValue() > 0}">
+                        <td colspan="2" class="muted">Express Priority Charge</td>
+                        <td style="text-align:right;" th:text="'₹' + ${#numbers.formatDecimal(booking.expressCharge, 0, 2)}">₹199.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="muted">GST (18%)</td>
+                        <td style="text-align:right;" th:text="'₹' + ${#numbers.formatDecimal(booking.gstAmount, 0, 2)}">₹0.00</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2"><strong>Total Payable</strong></td>
+                        <td style="text-align:right;" class="price-lg"
+                            th:text="'₹' + ${#numbers.formatDecimal(booking.totalAmount, 0, 2)}">₹0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex mt-3">
+                <a th:href="@{/track(code=${booking.bookingCode}, phone=${booking.customerPhone})}"
+                   class="btn btn-primary">Track Live Status</a>
+                <a th:href="@{/booking/{code}/invoice(code=${booking.bookingCode})}"
+                   target="_blank" class="btn btn-outline">Print / Download Invoice</a>
+                <a th:href="@{/}" class="btn btn-outline">Back to Home</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

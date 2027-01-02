@@ -1,0 +1,19 @@
+**/target/
+react-frontend/node_modules/
+react-frontend/dist/
+
+# IDE metadata and compiled output
+.idea/
+.settings/
+.project
+.classpath
+**/bin/
+
+# Local runtime data and logs
+data/*.mv.db
+data/*.trace.db
+data/*.lock.db
+run-logs/
+chrome-preview-profile/
+*.log
+.startup-log.txt
